@@ -33,7 +33,7 @@ namespace VectorPowerHub {
                 if (enable) {
                     string exePath = Application.ExecutablePath;
                     if (string.IsNullOrEmpty(exePath) || exePath.IndexOf("powershell", StringComparison.OrdinalIgnoreCase) >= 0 || !File.Exists(exePath)) {
-                        exePath = @"C:\Users\a7god\VectorPowerHub.exe";
+                        exePath = @"C:\Program Files\VectorPowerHub\VectorPowerHub.exe";
                     }
                     string args = string.Format("/create /tn \"VectorPowerHub_Startup\" /tr \"\\\"{0}\\\" /minimized\" /sc onlogon /rl highest /f", exePath);
                     ProcessStartInfo psi = new ProcessStartInfo("schtasks", args);

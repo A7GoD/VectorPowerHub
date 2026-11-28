@@ -135,11 +135,6 @@ public partial class PowerCoreEngine : IDisposable {
         get { return _isRunning; }
     }
 
-    private volatile bool _isEtwActive;
-    public bool IsEtwActive {
-        get { return _isEtwActive; }
-    }
-
     private volatile bool _isBenchmarking;
     public bool IsBenchmarking {
         get { return _isBenchmarking; }

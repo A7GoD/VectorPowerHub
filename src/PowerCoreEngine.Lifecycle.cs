@@ -17,7 +17,7 @@ public partial class PowerCoreEngine : IDisposable {
             _stopEvent.Reset();
 
             InitPdh();
-            StartEtw();
+            InitForegroundHook();
 
             // Set initial state to saved desktop profile
             ApplyProfileInternal(!string.IsNullOrEmpty(_selectedDesktopProfile) ? _selectedDesktopProfile : "desktop");
@@ -43,8 +43,7 @@ public partial class PowerCoreEngine : IDisposable {
             _workerThread = null;
         }
 
-        StopEtw();
-        ForceStopEtwSession();
+        UnhookForeground();
         ShutdownNvml();
         ClosePdh();
 
@@ -87,25 +86,21 @@ public partial class PowerCoreEngine : IDisposable {
     private void HandleSystemSuspend() {
         lock (_syncLock) {
             _isSuspended = true;
-            _wasEtwRunningBeforeSuspend = _isEtwActive;
 
-            // 1. IMMEDIATELY stop ETW session (CloseTrace and ControlTraceW) to prevent kernel deadlocks
-            StopEtw();
-            ForceStopEtwSession();
-
-            // 2. Stop/reset game mode state
+            // Stop/reset game mode state
             _isGameMode = false;
             _currentGamePid = 0;
             _currentGameName = "";
             _gameModeExitTimer = 0.0;
             _currentFps = 0.0;
 
-            // 3. Revert CPU power settings to stock Balanced (PROCFREQMAX=0, PERFBOOSTMODE=3, PERFEPP=50%)
+            // Revert CPU power settings to stock Balanced (PROCFREQMAX=0, PERFBOOSTMODE=3, PERFEPP=50%)
             ApplySettingsInternal("desktop", 0, 0, 3, 50, 0);
             _activeProfile = "desktop";
 
-            // 4. Release NVML handles immediately
-            ShutdownNvml();
+            // Release NVML handles immediately
+            UnhookForeground();
+        ShutdownNvml();
         }
 
         // Revert GPU clocks (nvidia-smi -rgc) synchronously so GPU enters D3cold immediately
@@ -139,11 +134,7 @@ public partial class PowerCoreEngine : IDisposable {
 
                     // Re-initialize PDH performance counters after sleep
                     InitPdh();
-
-                    // Safely resume ETW session if previously running
-                    if (_wasEtwRunningBeforeSuspend) {
-                        StartEtw();
-                    }
+            InitForegroundHook();
 
                     _isSuspended = false;
                 }
@@ -161,9 +152,8 @@ public partial class PowerCoreEngine : IDisposable {
 
     private void CleanupOnExit() {
         try {
-            StopEtw();
-            ForceStopEtwSession();
-            ShutdownNvml();
+            UnhookForeground();
+        ShutdownNvml();
             ApplyGpuClockLimit(0);
             ApplySettingsInternal("desktop", 0, 0, 3, 50, 0);
         } catch { }

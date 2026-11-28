@@ -111,7 +111,7 @@ namespace VectorPowerHub {
                 dotColor = VectorPowerHubForm.ColorAccentGreen;
                 textCol = VectorPowerHubForm.ColorAccentGreen;
             } else {
-                pillText = "Desktop Standby • SwapChain Idle";
+                pillText = "Desktop Standby • Engine Idle";
                 pillBg = Color.FromArgb(22, 26, 36);
                 pillBorder = Color.FromArgb(36, 44, 60);
                 dotColor = VectorPowerHubForm.ColorTextDim;
@@ -141,7 +141,7 @@ namespace VectorPowerHub {
             // Subtitle
             string subText = (isGameMode && fps <= 0.1)
                 ? "Hardware Fallback • dGPU Dynamic Telemetry Engine"
-                : "DirectX DXGI SwapChain Hook (ETW Event 42)";
+                : "Passive Foreground Detection Engine • 0% Overhead";
             using (Font fSub = new Font("Segoe UI", 8.5f, FontStyle.Regular))
             using (Brush bSub = new SolidBrush(VectorPowerHubForm.ColorTextDim)) {
                 g.DrawString(subText, fSub, bSub, 14, 126);

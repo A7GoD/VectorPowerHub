@@ -8,8 +8,8 @@ using System.Threading;
 using Microsoft.Win32;
 
 public partial class PowerCoreEngine : IDisposable {
-        private void EvaluateCycleEnforcement(double elapsed, int detectedGamePid, string detectedGameName, double detectedFps, Dictionary<int, double> cycleFpsMap, int foregroundPid) {
-            DateTime now = DateTime.UtcNow;
+    private void EvaluateCycleEnforcement(double elapsed, int detectedGamePid, string detectedGameName, double detectedFps, int foregroundPid) {
+        DateTime now = DateTime.UtcNow;
         // 3. State Machine Transition & Profile Enforcement
         if (!_isBenchmarking) {
             if (detectedGamePid > 0) {
@@ -47,6 +47,7 @@ public partial class PowerCoreEngine : IDisposable {
                             _currentGameName = "";
                             _currentFps = 0.0;
                             _gameModeExitTimer = 0.0;
+                            _zeroFpsCycleCount = 0;
 
                             if (_autoProfileSwitching) {
                                 ApplyProfileInternal(_selectedDesktopProfile);
@@ -59,6 +60,7 @@ public partial class PowerCoreEngine : IDisposable {
                     _currentGamePid = 0;
                     _currentGameName = "";
                     _gameModeExitTimer = 0.0;
+                    _zeroFpsCycleCount = 0;
                     ShutdownNvml();
                 }
             }
@@ -69,29 +71,13 @@ public partial class PowerCoreEngine : IDisposable {
                 _currentGameName = detectedGameName;
             }
             if (_currentGamePid > 0) {
-                double actFps = 0.0;
-                if (cycleFpsMap != null && cycleFpsMap.TryGetValue(_currentGamePid, out actFps) && actFps > 0.0) {
-                    _currentFps = actFps;
-                } else if (detectedFps > 0.0) {
+                if (detectedFps > 0.0) {
                     _currentFps = detectedFps;
                 } else {
-                    _currentFps = ResolveFallbackFps(cycleFpsMap);
+                    _currentFps = ResolveFallbackFps();
                 }
             } else {
-                _currentFps = (detectedFps > 0.0) ? detectedFps : ResolveFallbackFps(cycleFpsMap);
-            }
-        }
-
-        // Clean up stale present records older than 15s
-        lock (_syncLock) {
-            List<int> expired = new List<int>();
-            foreach (KeyValuePair<int, DateTime> kvp in _lastPresentMap) {
-                if ((now - kvp.Value).TotalSeconds > 15.0) {
-                    expired.Add(kvp.Key);
-                }
-            }
-            for (int i = 0; i < expired.Count; i++) {
-                _lastPresentMap.Remove(expired[i]);
+                _currentFps = (detectedFps > 0.0) ? detectedFps : ResolveFallbackFps();
             }
         }
 
@@ -102,18 +88,13 @@ public partial class PowerCoreEngine : IDisposable {
         } catch { }
 
         // 4. Read CPU Telemetry (Intel RAPL Package Power + 24-Core Clocks & Util)
-        double cpuWatts = 0.0;
-        double pCoreGhz = 0.0;
-        double eCoreGhz = 0.0;
-        double[] perCoreGhz;
-        double[] perCoreUtil;
+        double cpuWatts = 0.0, pCoreGhz = 0.0, eCoreGhz = 0.0;
+        double[] perCoreGhz, perCoreUtil;
         ReadCpuTelemetry(out cpuWatts, out pCoreGhz, out eCoreGhz, out perCoreGhz, out perCoreUtil);
 
         // 5. Read GPU Telemetry (Physical Display & In-Game Detection with D3cold Protection)
         double gpuWatts = 0.0;
-        int gpuClockMhz = 0;
-        int gpuTempC = 0;
-        int gpuUtilPct = 0;
+        int gpuClockMhz = 0, gpuTempC = 0, gpuUtilPct = 0;
         string gpuStatus = "D3cold Sleeping (0.0W) • PCIe Link Off";
 
         string monitorName = "";
@@ -123,7 +104,7 @@ public partial class PowerCoreEngine : IDisposable {
             // 3D Game or Benchmark is actively rendering on discrete GPU
             ReadGpuTelemetrySafe(out gpuWatts, out gpuClockMhz, out gpuTempC, out gpuUtilPct, out gpuStatus);
             if (_currentFps <= 0.0 && gpuWatts >= 30.0) {
-                gpuStatus = string.Format("3D Active ({0:F1}W) • ETW Idle (Vulkan/Anti-Cheat)", gpuWatts);
+                gpuStatus = string.Format("3D Active ({0:F1}W) • Passive Game Mode", gpuWatts);
             } else if (isDisplayAttached) {
                 gpuStatus = string.Format("3D Active ({0:F1}W) • Driving {1}", gpuWatts, monitorName);
             } else {

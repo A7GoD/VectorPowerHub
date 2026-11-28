@@ -84,9 +84,9 @@ namespace VectorPowerHub {
                         lblOutlierAlertPill.BackColor = Color.FromArgb(40, 30, 12);
                         ShowNotificationBalloon("Benchmark Complete", string.Format("Winning Profile: {0}\nCleaned FPS: {1:0.0} (1% Low: {2:0.0})\nEfficiency: {3:0.00} FPS/W", winner.ProfileName, winner.CleanedAvgFps, winner.CleanedOnePercentLow, winner.EfficiencyScore));
                     } else {
-                        lblBenchStatus.Text = "⚠️ Benchmark Complete: 0.0 FPS captured (ETW SwapChain idle / Anti-Cheat active). Check game presentation mode.";
+                        lblBenchStatus.Text = "⚠️ Benchmark Complete: 0.0 FPS captured (3D Game presentation idle / Anti-Cheat active). Check game presentation mode.";
                         btnApplyWinningProfile.Visible = false;
-                        lblOutlierAlertPill.Text = "⚠️ ETW SWAPCHAIN IDLE • NO FRAMES CAPTURED (ANTI-CHEAT / VULKAN ACTIVE)";
+                        lblOutlierAlertPill.Text = "⚠️ 3D GAME PRESENTATION IDLE • NO FRAMES CAPTURED (ANTI-CHEAT / VULKAN ACTIVE)";
                         lblOutlierAlertPill.ForeColor = ColorAccentGold;
                         lblOutlierAlertPill.BackColor = Color.FromArgb(40, 30, 12);
                     }

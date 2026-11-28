@@ -3,11 +3,15 @@
 # Uses native WindowsInstaller COM automation and makecab.exe (Zero dependencies)
 # ==============================================================================
 param(
-    [string]$Version = "1.3.1",
+    [string]$Version = "1.3.4",
     [string]$OutputDir = "bin",
-    [string]$ProductCode = "{B95C3C8F-7B83-49F1-99A8-1E92A1A88301}",
+    [string]$ProductCode = $([Guid]::NewGuid().ToString("B").ToUpper()),
     [string]$UpgradeCode = "{2B94A9A0-394E-40DC-BE4F-E0DC47FB5412}"
 )
+
+if ([string]::IsNullOrWhiteSpace($ProductCode)) {
+    $ProductCode = [Guid]::NewGuid().ToString("B").ToUpper()
+}
 
 $ErrorActionPreference = "Stop"
 
@@ -177,6 +181,8 @@ s72`ti2`tS72`tS255`tI4
 CustomAction`tAction
 SetARPINSTALLLOCATION`t51`tARPINSTALLLOCATION`t[INSTALLDIR]`t
 CloseRunningApp`t98`tSystemFolder`ttaskkill.exe /f /im VectorPowerHub.exe`t
+CreateStartupTask`t98`tSystemFolder`tschtasks.exe /create /tn VectorPowerHub_Startup /tr "\"[INSTALLDIR]VectorPowerHub.exe\" /minimized" /sc onlogon /rl highest /f`t
+RemoveStartupTask`t98`tSystemFolder`tschtasks.exe /delete /tn VectorPowerHub_Startup /f`t
 "@
     Set-Content -Path (Join-Path $TempDir "CustomAction.idt") -Value $caIdt -Encoding ASCII
 
@@ -237,6 +243,7 @@ SetARPINSTALLLOCATION`t`t1001
 MigrateFeatureStates`t`t1200
 CloseRunningApp`t(REMOVE="ALL" OR OLDERVERSIONBEINGUPGRADED)`t1390
 InstallValidate`t`t1400
+RemoveStartupTask`tREMOVE="ALL"`t1405
 InstallInitialize`t`t1500
 RemoveExistingProducts`tOLDERVERSIONBEINGUPGRADED`t1525
 ProcessComponents`t`t1600
@@ -251,6 +258,7 @@ RegisterUser`t`t6000
 RegisterProduct`t`t6100
 PublishFeatures`t`t6300
 PublishProduct`t`t6400
+CreateStartupTask`tNOT REMOVE="ALL"`t6500
 InstallFinalize`t`t6600
 "@
     Set-Content -Path (Join-Path $TempDir "InstallExecuteSequence.idt") -Value $iesIdt -Encoding ASCII
@@ -296,6 +304,7 @@ InstallInitialize`t`t1500
 CreateShortcuts`t`t4500
 PublishFeatures`t`t6300
 PublishProduct`t`t6400
+CreateStartupTask`tNOT REMOVE="ALL"`t6500
 InstallFinalize`t`t6600
 "@
     Set-Content -Path (Join-Path $TempDir "AdvtExecuteSequence.idt") -Value $advIdt -Encoding ASCII

@@ -149,24 +149,4 @@ public partial class PowerCoreEngine : IDisposable {
         return "";
     }
 
-    private int FindRunningGameCandidate(out string gameName) {
-        gameName = "";
-        try {
-            Process[] procs = Process.GetProcesses();
-            for (int i = 0; i < procs.Length; i++) {
-                Process p = procs[i];
-                int pid = p.Id;
-                if (pid <= 4 || pid == _currentHubPid) continue;
-                string pName = p.ProcessName.ToLowerInvariant();
-                if (pName.Contains("crash") || pName.Contains("handler") || pName.Contains("helper")) continue;
-                string fName;
-                if (IsGameProcess(pid, false, out fName)) {
-                    gameName = fName;
-                    return pid;
-                }
-            }
-        } catch { }
-        return 0;
-    }
-
 }

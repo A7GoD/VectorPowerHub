@@ -22,7 +22,6 @@ public partial class PowerCoreEngine : IDisposable {
 
     // Sleep / Modern Standby Transition State
     private volatile bool _isSuspended;
-    private bool _wasEtwRunningBeforeSuspend;
 
     // Windows Game Service / GameConfigStore Cache
     private readonly HashSet<string> _knownGameExes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -31,29 +30,17 @@ public partial class PowerCoreEngine : IDisposable {
 
     // Sustained Rendering Hysteresis State
     private double _gameModeExitTimer;
+    private int _zeroFpsCycleCount;
 
-    // ETW State
-    private ulong _etwSessionHandle;
-    private ulong _etwTraceHandle;
-    private IntPtr _pSessionProperties;
-    private IntPtr _pLogfile;
-    private EtwNative.EventRecordCallback _etwCallbackDelegate;
-    private Thread _etwThread;
-    private DateTime _lastEtwAttempt = DateTime.MinValue;
+    // Process & Telemetry State
     private int _currentHubPid;
-    private int _dwmPid;
-    private const ulong INVALID_PROCESSTRACE_HANDLE = 0xFFFFFFFFFFFFFFFF;
-
-    // Frame & Presentation Tracking
-    private readonly Dictionary<int, DateTime> _lastPresentMap = new Dictionary<int, DateTime>();
-    private readonly Dictionary<int, int> _frameCounterMap = new Dictionary<int, int>();
-    private readonly Dictionary<int, long> _firstPresentTsMap = new Dictionary<int, long>();
-    private readonly Dictionary<int, long> _lastPresentTsMap = new Dictionary<int, long>();
-    private readonly Dictionary<int, long> _prevFlushTsMap = new Dictionary<int, long>();
-    private readonly Dictionary<int, double> _pidFpsMap = new Dictionary<int, double>();
-    private int _currentGameFramesThisSecond;
     private DateTime _lastFpsCalcTime;
     private double _currentFps;
+
+    // Push Event Hook & Monitored Process
+    private IntPtr _hWinEventHook = IntPtr.Zero;
+    private Win32Native.WinEventDelegate _winEventProc;
+    private Process _monitoredGameProcess;
 
     // PDH Performance Counter Handles
     private IntPtr _hPdhQuery;
@@ -138,9 +125,9 @@ public partial class PowerCoreEngine : IDisposable {
         try { _currentHubPid = Process.GetCurrentProcess().Id; } catch { _currentHubPid = 0; }
 
         _gameModeExitTimer = 0.0;
+        _zeroFpsCycleCount = 0;
 
         _isSuspended = false;
-        _wasEtwRunningBeforeSuspend = false;
 
         _currentSnapshot = new TelemetrySnapshot();
         _currentSnapshot.GpuStatus = "D3cold Sleeping (0.0W) • PCIe Link Off";

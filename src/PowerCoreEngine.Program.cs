@@ -35,7 +35,7 @@ class Program {
         };
 
         engine.Start();
-        Console.WriteLine("Engine started. Listening to DXGI ETW, PDH, NVML, and Modern Standby Power Events.");
+        Console.WriteLine("Engine started. Listening to Foreground Processes, PDH, NVML, and Modern Standby Power Events.");
         if (args.Length > 0 && args[0].ToLower() == "-test") {
             Console.WriteLine("Running 3-second self test...");
             Thread.Sleep(3000);

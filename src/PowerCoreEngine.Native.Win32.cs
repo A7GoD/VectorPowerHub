@@ -10,7 +10,7 @@ using Microsoft.Win32;
 public partial class PowerCoreEngine : IDisposable {
     // NATIVE INTEROP STRUCTS & IMPORTS
     // ---------------------------------------------------------------------------------------------
-    public static class Win32Native {
+    public static partial class Win32Native {
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         public const int DISPLAY_DEVICE_ATTACHED_TO_DESKTOP = 0x00000001;
         public const int ERROR_INSUFFICIENT_BUFFER = 122;
@@ -28,16 +28,13 @@ public partial class PowerCoreEngine : IDisposable {
         [StructLayout(LayoutKind.Sequential)]
         public struct GROUP_AFFINITY {
             public UIntPtr Mask;
-            public ushort Group;
-            public ushort Reserved0, Reserved1, Reserved2;
+            public ushort Group, Reserved0, Reserved1, Reserved2;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct PROCESSOR_RELATIONSHIP {
             public byte Flags, EfficiencyClass;
-            public byte Reserved0, Reserved1, Reserved2, Reserved3, Reserved4, Reserved5, Reserved6, Reserved7;
-            public byte Reserved8, Reserved9, Reserved10, Reserved11, Reserved12, Reserved13, Reserved14, Reserved15;
-            public byte Reserved16, Reserved17, Reserved18, Reserved19;
+            public byte Reserved0, Reserved1, Reserved2, Reserved3, Reserved4, Reserved5, Reserved6, Reserved7, Reserved8, Reserved9, Reserved10, Reserved11, Reserved12, Reserved13, Reserved14, Reserved15, Reserved16, Reserved17, Reserved18, Reserved19;
             public ushort GroupCount;
             public GROUP_AFFINITY GroupMask;
         }
@@ -48,9 +45,7 @@ public partial class PowerCoreEngine : IDisposable {
             public ushort LineSize;
             public uint CacheSize;
             public PROCESSOR_CACHE_TYPE Type;
-            public byte Reserved0, Reserved1, Reserved2, Reserved3, Reserved4, Reserved5, Reserved6, Reserved7;
-            public byte Reserved8, Reserved9, Reserved10, Reserved11, Reserved12, Reserved13, Reserved14, Reserved15;
-            public byte Reserved16, Reserved17;
+            public byte Reserved0, Reserved1, Reserved2, Reserved3, Reserved4, Reserved5, Reserved6, Reserved7, Reserved8, Reserved9, Reserved10, Reserved11, Reserved12, Reserved13, Reserved14, Reserved15, Reserved16, Reserved17;
             public ushort GroupCount;
             public GROUP_AFFINITY GroupMask;
         }
@@ -58,17 +53,14 @@ public partial class PowerCoreEngine : IDisposable {
         [StructLayout(LayoutKind.Sequential)]
         public struct NUMA_NODE_RELATIONSHIP {
             public uint NodeNumber;
-            public byte Reserved0, Reserved1, Reserved2, Reserved3, Reserved4, Reserved5, Reserved6, Reserved7;
-            public byte Reserved8, Reserved9, Reserved10, Reserved11, Reserved12, Reserved13, Reserved14, Reserved15;
-            public byte Reserved16, Reserved17;
+            public byte Reserved0, Reserved1, Reserved2, Reserved3, Reserved4, Reserved5, Reserved6, Reserved7, Reserved8, Reserved9, Reserved10, Reserved11, Reserved12, Reserved13, Reserved14, Reserved15, Reserved16, Reserved17;
             public ushort GroupCount;
             public GROUP_AFFINITY GroupMask;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct PROCESSOR_GROUP_INFO {
-            public byte MaximumProcessorCount, ActiveProcessorCount;
-            public byte Reserved0, Reserved1, Reserved2, Reserved3;
+            public byte MaximumProcessorCount, ActiveProcessorCount, Reserved0, Reserved1, Reserved2, Reserved3;
             public UIntPtr ActiveProcessorMask;
         }
 
@@ -91,12 +83,8 @@ public partial class PowerCoreEngine : IDisposable {
 
         [StructLayout(LayoutKind.Sequential)]
         public struct SYSTEM_POWER_STATUS {
-            public byte ACLineStatus;
-            public byte BatteryFlag;
-            public byte BatteryLifePercent;
-            public byte SystemStatusFlag;
-            public uint BatteryLifeTime;
-            public uint BatteryFullLifeTime;
+            public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag;
+            public uint BatteryLifeTime, BatteryFullLifeTime;
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -149,41 +137,55 @@ public partial class PowerCoreEngine : IDisposable {
         public static extern bool GetLogicalProcessorInformationEx(LOGICAL_PROCESSOR_RELATIONSHIP RelationshipType, [Out] byte[] Buffer, ref uint ReturnedLength);
     }
 
+    private static DateTime _lastDisplayCheckTime = DateTime.MinValue;
+    private static bool _cachedDisplayAttached;
+    private static string _cachedMonitorName = "";
+    private static readonly object _displayCheckLock = new object();
+
     public static bool CheckNvidiaDisplayAttached(out string monitorName) {
-        monitorName = "";
-        try {
-            uint i = 0;
-            Win32Native.DISPLAY_DEVICE dd = new Win32Native.DISPLAY_DEVICE();
-            dd.cb = Marshal.SizeOf(typeof(Win32Native.DISPLAY_DEVICE));
-
-            while (Win32Native.EnumDisplayDevices(null, i, ref dd, 0)) {
-                bool isAttached = (dd.StateFlags & Win32Native.DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0;
-                string devString = dd.DeviceString != null ? dd.DeviceString : "";
-                string devId = dd.DeviceID != null ? dd.DeviceID : "";
-
-                if (isAttached && (devString.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0 || devId.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0)) {
-                    Win32Native.DISPLAY_DEVICE ddMon = new Win32Native.DISPLAY_DEVICE();
-                    ddMon.cb = Marshal.SizeOf(typeof(Win32Native.DISPLAY_DEVICE));
-                    if (Win32Native.EnumDisplayDevices(dd.DeviceName, 0, ref ddMon, 0) && !string.IsNullOrEmpty(ddMon.DeviceString)) {
-                        monitorName = ddMon.DeviceString;
-                    } else {
-                        monitorName = "External Display";
-                    }
-                    return true;
-                }
-                i++;
+        lock (_displayCheckLock) {
+            if ((DateTime.UtcNow - _lastDisplayCheckTime).TotalSeconds < 20.0) {
+                monitorName = _cachedMonitorName;
+                return _cachedDisplayAttached;
             }
-        } catch { }
-        return false;
+            _lastDisplayCheckTime = DateTime.UtcNow;
+            monitorName = "";
+            bool attached = false;
+            try {
+                uint i = 0;
+                Win32Native.DISPLAY_DEVICE dd = new Win32Native.DISPLAY_DEVICE();
+                dd.cb = Marshal.SizeOf(typeof(Win32Native.DISPLAY_DEVICE));
+
+                while (Win32Native.EnumDisplayDevices(null, i, ref dd, 0)) {
+                    bool isAttached = (dd.StateFlags & Win32Native.DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0;
+                    string devString = dd.DeviceString != null ? dd.DeviceString : "";
+                    string devId = dd.DeviceID != null ? dd.DeviceID : "";
+
+                    if (isAttached && (devString.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0 || devId.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0)) {
+                        Win32Native.DISPLAY_DEVICE ddMon = new Win32Native.DISPLAY_DEVICE();
+                        ddMon.cb = Marshal.SizeOf(typeof(Win32Native.DISPLAY_DEVICE));
+                        if (Win32Native.EnumDisplayDevices(dd.DeviceName, 0, ref ddMon, 0) && !string.IsNullOrEmpty(ddMon.DeviceString)) {
+                            monitorName = ddMon.DeviceString;
+                        } else {
+                            monitorName = "External Display";
+                        }
+                        attached = true;
+                        break;
+                    }
+                    i++;
+                }
+            } catch { }
+            _cachedDisplayAttached = attached;
+            _cachedMonitorName = monitorName;
+            return attached;
+        }
     }
 
     private static class PowrProfNative {
         [DllImport("powrprof.dll", SetLastError = true)]
         public static extern uint PowerWriteACValueIndex(IntPtr RootPowerKey, ref Guid SchemeGuid, ref Guid SubGroupOfPowerSettingsGuid, ref Guid PowerSettingGuid, uint AcValueIndex);
-
         [DllImport("powrprof.dll", SetLastError = true)]
         public static extern uint PowerWriteDCValueIndex(IntPtr RootPowerKey, ref Guid SchemeGuid, ref Guid SubGroupOfPowerSettingsGuid, ref Guid PowerSettingGuid, uint DcValueIndex);
-
         [DllImport("powrprof.dll", SetLastError = true)]
         public static extern uint PowerSetActiveScheme(IntPtr UserRootPowerKey, ref Guid SchemeGuid);
     }

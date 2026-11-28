@@ -4,70 +4,6 @@ using System.Runtime.InteropServices;
 
 public partial class PowerCoreEngine : IDisposable {
     // CPU TELEMETRY (PDH P/INVOKE)
-    // ---------------------------------------------------------------------------------------------
-    private void InitPdh() {
-        try {
-            if (_hPdhQuery != IntPtr.Zero) {
-                PdhNative.PdhCloseQuery(_hPdhQuery);
-                _hPdhQuery = IntPtr.Zero;
-            }
-
-            BuildTopology();
-
-            uint res = PdhNative.PdhOpenQueryW(null, IntPtr.Zero, out _hPdhQuery);
-            if (res == 0) {
-                PdhNative.PdhAddEnglishCounterW(_hPdhQuery, @"\Energy Meter(RAPL_Package0_PKG)\Power", IntPtr.Zero, out _hPdhCounterPwr);
-
-                int firstPCoreId = 0, firstECoreId = 0;
-                if (this.Topology != null && this.Topology.Clusters != null) {
-                    for (int c = 0; c < this.Topology.Clusters.Count; c++) {
-                        CpuCluster cl = this.Topology.Clusters[c];
-                        if (cl.Cores != null && cl.Cores.Count > 0) {
-                            if (cl.EfficiencyClass > 0 && firstPCoreId == 0) firstPCoreId = cl.Cores[0].Id;
-                            else if (cl.EfficiencyClass == 0 && firstECoreId == 0) firstECoreId = cl.Cores[0].Id;
-                        }
-                    }
-                }
-                PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\% Processor Performance", firstPCoreId), IntPtr.Zero, out _hPdhCounterPCore);
-                PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\% Processor Performance", firstECoreId), IntPtr.Zero, out _hPdhCounterECore);
-
-                int totalCores = (this.Topology != null && this.Topology.TotalCores > 0) ? this.Topology.TotalCores : Environment.ProcessorCount;
-                _hPdhCounterPerCore = new IntPtr[totalCores];
-                _hPdhCounterPerCoreUtil = new IntPtr[totalCores];
-                _hPdhCounterPerCoreParked = new IntPtr[totalCores];
-
-                int coreIdx = 0;
-                if (this.Topology != null && this.Topology.Clusters != null) {
-                    for (int c = 0; c < this.Topology.Clusters.Count; c++) {
-                        CpuCluster cluster = this.Topology.Clusters[c];
-                        if (cluster.Cores == null) continue;
-                        for (int k = 0; k < cluster.Cores.Count; k++) {
-                            if (coreIdx >= totalCores) break;
-                            CpuCore core = cluster.Cores[k];
-                            PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\% Processor Performance", core.Id), IntPtr.Zero, out _hPdhCounterPerCore[coreIdx]);
-                            PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\% Processor Utility", core.Id), IntPtr.Zero, out _hPdhCounterPerCoreUtil[coreIdx]);
-                            PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\Parking Status", core.Id), IntPtr.Zero, out _hPdhCounterPerCoreParked[coreIdx]);
-                            coreIdx++;
-                        }
-                    }
-                }
-
-                while (coreIdx < totalCores) {
-                    PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\% Processor Performance", coreIdx), IntPtr.Zero, out _hPdhCounterPerCore[coreIdx]);
-                    PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\% Processor Utility", coreIdx), IntPtr.Zero, out _hPdhCounterPerCoreUtil[coreIdx]);
-                    PdhNative.PdhAddEnglishCounterW(_hPdhQuery, string.Format(@"\Processor Information(0,{0})\Parking Status", coreIdx), IntPtr.Zero, out _hPdhCounterPerCoreParked[coreIdx]);
-                    coreIdx++;
-                }
-
-                // Initial baseline sample
-                PdhNative.PdhCollectQueryData(_hPdhQuery);
-                _isPdhInitialized = true;
-            }
-        } catch {
-            _isPdhInitialized = false;
-        }
-    }
-
     private volatile bool _pdhQueryActive = false;
 
     private void ReadCpuTelemetry(out double cpuWatts, out double pCoreGhz, out double eCoreGhz, out double[] perCoreGhz, out double[] perCoreUtil) {
@@ -87,28 +23,8 @@ public partial class PowerCoreEngine : IDisposable {
             return;
         }
 
-        if (_pdhQueryActive) {
-            // A previous query is still stuck in the kernel!
-            return;
-        }
-
         try {
-            _pdhQueryActive = true;
-            uint pdhResult = 1;
-            
-            var t = System.Threading.Tasks.Task.Factory.StartNew(() => {
-                return PdhNative.PdhCollectQueryData(_hPdhQuery);
-            });
-
-            if (!t.Wait(1500)) {
-                // Timeout! The kernel driver is hung.
-                // We leave _pdhQueryActive = true forever so we never pile up more threads.
-                return;
-            } else {
-                _pdhQueryActive = false;
-                pdhResult = (uint)t.Result;
-            }
-
+            uint pdhResult = PdhNative.PdhCollectQueryData(_hPdhQuery);
             if (pdhResult == 0) {
                 if (_hPdhCounterPwr != IntPtr.Zero) {
                     PdhNative.PDH_FMT_COUNTERVALUE_DOUBLE val;
@@ -204,16 +120,6 @@ public partial class PowerCoreEngine : IDisposable {
             }
         } catch {
             _pdhQueryActive = false; // Reset on general exception
-        }
-    }
-
-    private void ClosePdh() {
-        if (_hPdhQuery != IntPtr.Zero) {
-            try {
-                PdhNative.PdhCloseQuery(_hPdhQuery);
-            } catch { }
-            _hPdhQuery = IntPtr.Zero;
-            _isPdhInitialized = false;
         }
     }
 

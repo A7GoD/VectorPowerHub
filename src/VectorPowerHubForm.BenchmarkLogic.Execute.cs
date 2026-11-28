@@ -110,7 +110,7 @@ namespace VectorPowerHub {
                     string sampleStatus;
                     if (effectiveFps <= 0.0) {
                         if (gpuW >= 30.0) {
-                            sampleStatus = string.Format("Testing {0} | Iter {1}/{2} — ⚠️ ETW SwapChain idle: FPS not captured (Vulkan/Anti-Cheat active) | CPU: {3:0.0}W | GPU: {4:0.0}W", pName, s, iterationsPerProfile, cpuW, gpuW);
+                            sampleStatus = string.Format("Testing {0} | Iter {1}/{2} — ⚠️ 3D Game presentation idle: FPS not captured (Vulkan/Anti-Cheat active) | CPU: {3:0.0}W | GPU: {4:0.0}W", pName, s, iterationsPerProfile, cpuW, gpuW);
                         } else {
                             sampleStatus = string.Format("Testing {0} | Iter {1}/{2} — ⚠️ No 3D workload / FPS detected | CPU: {3:0.0}W | GPU: {4:0.0}W", pName, s, iterationsPerProfile, cpuW, gpuW);
                         }
@@ -129,7 +129,7 @@ namespace VectorPowerHub {
                             lblOutlierAlertPill.ForeColor = ColorAccentRed;
                             lblOutlierAlertPill.BackColor = Color.FromArgb(45, 16, 16);
                         } else if (effectiveFps <= 0.0) {
-                            lblOutlierAlertPill.Text = "⚠️ ETW SWAPCHAIN IDLE • FPS NOT CAPTURED (ANTI-CHEAT / VULKAN ACTIVE)";
+                            lblOutlierAlertPill.Text = "⚠️ 3D GAME PRESENTATION IDLE • FPS NOT CAPTURED (ANTI-CHEAT / VULKAN ACTIVE)";
                             lblOutlierAlertPill.ForeColor = ColorAccentGold;
                             lblOutlierAlertPill.BackColor = Color.FromArgb(40, 30, 12);
                         } else {
