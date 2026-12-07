@@ -69,6 +69,10 @@ public partial class PowerCoreEngine : IDisposable {
     private static readonly Guid BoostModeGuid        = new Guid("be337238-0d82-4146-a960-4f3749d470c7");
     private static readonly Guid EppGuid1             = new Guid("36687f9e-e3a5-4dbf-b1dc-15eb381c6863");
     private static readonly Guid EppGuid2             = new Guid("36687f9e-e3a5-4dbf-b1dc-15eb381c6864");
+    private static readonly Guid CpMinCoresGuid       = new Guid("0cc5b647-c1df-4637-891a-dec35c318583");
+    private static readonly Guid CpMaxCores1Guid      = new Guid("ea062031-0e34-4ff1-9b6d-eb1059334029");
+    private static readonly Guid SchedPolicyGuid      = new Guid("93b8b6dc-0698-4d1c-9ee4-0644e900c85d");
+    private static readonly Guid ShortSchedPolicyGuid = new Guid("bae08b81-2d5e-4688-ad6a-13243356654b");
 
     // ---------------------------------------------------------------------------------------------
     // EXCLUSION LIST & GAME DETECTION HINTS

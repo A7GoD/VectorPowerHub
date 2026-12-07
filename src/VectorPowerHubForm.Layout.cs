@@ -81,8 +81,8 @@ namespace VectorPowerHub {
             panelTopologyView.Location = new Point(16, viewTop);
             panelTopologyView.Size = new Size(viewW, viewH);
 
-            // Inside Profiles View (4 cards)
-            int pCardW = (viewW - 36) / 4;
+            // Inside Profiles View (5 cards)
+            int pCardW = (viewW - 48) / 5;
             cardProfileSnappy.Location = new Point(0, 0);
             cardProfileSnappy.Size = new Size(pCardW, viewH);
 
@@ -94,6 +94,9 @@ namespace VectorPowerHub {
 
             cardProfileGuaranteed.Location = new Point((pCardW + 12) * 3, 0);
             cardProfileGuaranteed.Size = new Size(pCardW, viewH);
+
+            cardProfileBattery.Location = new Point((pCardW + 12) * 4, 0);
+            cardProfileBattery.Size = new Size(pCardW, viewH);
 
             // Inside Benchmark View
             benchProgressBar.Width = viewW - 28;

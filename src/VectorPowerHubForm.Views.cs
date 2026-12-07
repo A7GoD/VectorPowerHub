@@ -95,10 +95,30 @@ namespace VectorPowerHub {
             cardProfileGuaranteed.IdleTargetClicked += (s, e) => SelectDesktopProfile("guaranteed");
             cardProfileGuaranteed.ProfileClicked += (s, e) => SelectProfile("guaranteed");
 
+            cardProfileBattery = new ProfileCard(
+                "🔋 Eco Battery",
+                "E-CORES ONLY • NO BOOST • GPU 1200 MHz",
+                ColorAccentGreen,
+                new string[] {
+                    "• Boost Mode 0 (Turbo Disabled)",
+                    "• P-Cores Parked (Work -> E-Cores)",
+                    "• EPP 100% (Max Energy Saving)",
+                    "• GPU Clamped (300–1200 MHz)",
+                    "• D3cold Safe + Deep C-States",
+                    "• Ideal for battery & video"
+                },
+                "APPLY PROFILE",
+                false
+            );
+            cardProfileBattery.GamingTargetClicked += (s, e) => SelectProfile("battery");
+            cardProfileBattery.IdleTargetClicked += (s, e) => SelectDesktopProfile("battery");
+            cardProfileBattery.ProfileClicked += (s, e) => SelectProfile("battery");
+
             panelProfilesView.Controls.Add(cardProfileSnappy);
             panelProfilesView.Controls.Add(cardProfileEfficiency);
             panelProfilesView.Controls.Add(cardProfileCold);
             panelProfilesView.Controls.Add(cardProfileGuaranteed);
+            panelProfilesView.Controls.Add(cardProfileBattery);
             this.Controls.Add(panelProfilesView);
 
             // Custom Tuner Overlay
@@ -127,7 +147,7 @@ namespace VectorPowerHub {
             panelFooter.BackColor = Color.FromArgb(14, 15, 20);
 
             lblFooterStatus = new Label();
-            lblFooterStatus.Text = "v1.3.4  |  Passive Game Detection Active  |  Telemetry: 750ms  |  D3cold Safe Architecture  |  External Display Aware";
+            lblFooterStatus.Text = "v1.3.5  |  Passive Game Detection Active  |  Telemetry: 750ms  |  D3cold Safe Architecture  |  External Display Aware";
             lblFooterStatus.Font = new Font("Segoe UI", 8.25f, FontStyle.Regular);
             lblFooterStatus.ForeColor = ColorTextDim;
             lblFooterStatus.Location = new Point(16, 17);

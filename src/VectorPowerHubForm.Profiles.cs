@@ -28,6 +28,7 @@ namespace VectorPowerHub {
             if (profileId == "clamped") name = "Sweet-Spot Efficiency (Optimal)";
             if (profileId == "cold") name = "Cold & Quiet (GPU 2100 MHz)";
             if (profileId == "guaranteed") name = "Efficient Guaranteed (Mode 6)";
+            if (profileId == "battery") name = "Eco Battery (E-Cores + GPU 1200 MHz)";
 
             trayIcon.Text = string.Format("Vector Power Hub - {0} Active", name);
 
@@ -53,6 +54,7 @@ namespace VectorPowerHub {
             if (profileId == "powersaver" || profileId == "silent") desc = "Silent Power Saver (EPP 80%, No Boost, D3cold)";
             if (profileId == "cold") desc = "Cold & Quiet (GPU Clamped 2100 MHz)";
             if (profileId == "guaranteed") desc = "Efficient Guaranteed (EPP 25%, Boost Mode 6)";
+            if (profileId == "battery") desc = "Eco Battery (E-Cores Only, No Boost, GPU 1200 MHz)";
             ShowNotificationBalloon("Game OFF Profile Changed", string.Format("Set Game OFF profile to: {0}", desc));
         }
 
@@ -62,7 +64,7 @@ namespace VectorPowerHub {
             UpdateAutoSwitchVisuals();
 
             if (isAutoProfileSwitchingEnabled) {
-                string standbyDesc = (currentSelectedDesktopProfile == "powersaver" || currentSelectedDesktopProfile == "silent") ? "Silent Eco" : (currentSelectedDesktopProfile == "cold" ? "Cold" : (currentSelectedDesktopProfile == "guaranteed" ? "Eff Guaranteed" : "Balanced"));
+                string standbyDesc = (currentSelectedDesktopProfile == "powersaver" || currentSelectedDesktopProfile == "silent") ? "Silent Eco" : (currentSelectedDesktopProfile == "battery" ? "Eco Battery" : (currentSelectedDesktopProfile == "cold" ? "Cold" : (currentSelectedDesktopProfile == "guaranteed" ? "Eff Guaranteed" : "Balanced")));
                 ShowNotificationBalloon("Auto-Profiles Enabled", string.Format("Game ON ➔ {0} | Game OFF ➔ {1} (D3cold)", currentSelectedGamingProfile.ToUpper(), standbyDesc));
             } else {
                 ShowNotificationBalloon("Auto-Profiles Disabled", "Manual profile lock engaged. Auto-switching suspended.");
@@ -91,12 +93,13 @@ namespace VectorPowerHub {
             if (trayMenuDesktopSilent != null) trayMenuDesktopSilent.Checked = (currentSelectedDesktopProfile == "powersaver" || currentSelectedDesktopProfile == "silent");
             if (trayMenuDesktopCold != null) trayMenuDesktopCold.Checked = (currentSelectedDesktopProfile == "cold");
             if (trayMenuDesktopGuaranteed != null) trayMenuDesktopGuaranteed.Checked = (currentSelectedDesktopProfile == "guaranteed");
+            if (trayMenuDesktopBattery != null) trayMenuDesktopBattery.Checked = (currentSelectedDesktopProfile == "battery");
 
             if (lblFooterStatus != null) {
     bool onBattery = (SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline);
     string autoText = isAutoProfileSwitchingEnabled ? "Auto-Profiles: Active (Game Sync)" : "Auto-Profiles: Off (Manual Lock)";
     string warn = onBattery ? " | [WARNING] Background Polling Active on Battery (15W+ draw)!" : "";
-    lblFooterStatus.Text = "v1.3.4 | Passive Game Detection Active | " + autoText + " | D3cold Safe Architecture" + warn;
+    lblFooterStatus.Text = "v1.3.5 | Passive Game Detection Active | " + autoText + " | D3cold Safe Architecture" + warn;
     lblFooterStatus.ForeColor = onBattery ? Color.Orange : ColorTextDim;
 }
 

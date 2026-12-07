@@ -3,7 +3,7 @@
 # Uses native WindowsInstaller COM automation and makecab.exe (Zero dependencies)
 # ==============================================================================
 param(
-    [string]$Version = "1.3.4",
+    [string]$Version = "1.3.5",
     [string]$OutputDir = "bin",
     [string]$ProductCode = $([Guid]::NewGuid().ToString("B").ToUpper()),
     [string]$UpgradeCode = "{2B94A9A0-394E-40DC-BE4F-E0DC47FB5412}"

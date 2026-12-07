@@ -33,24 +33,28 @@ namespace VectorPowerHub {
             trayMenuEfficiency = new MenuItem("✦ Sweet-Spot Efficiency (Optimal Ceiling)", (s, e) => SelectProfile("clamped"));
             trayMenuCold = new MenuItem("❄ Cold & Quiet (GPU 2100 MHz)", (s, e) => SelectProfile("cold"));
             trayMenuGuaranteed = new MenuItem("★ Efficient Guaranteed (Mode 6 / EPP 25%)", (s, e) => SelectProfile("guaranteed"));
+            trayMenuBattery = new MenuItem("🔋 Eco Battery (No Boost, E-Cores, GPU 1200 MHz)", (s, e) => SelectProfile("battery"));
 
             MenuItem mGameOn = new MenuItem("★ Game ON Target Profile");
             mGameOn.MenuItems.Add(trayMenuSnappy);
             mGameOn.MenuItems.Add(trayMenuEfficiency);
             mGameOn.MenuItems.Add(trayMenuCold);
             mGameOn.MenuItems.Add(trayMenuGuaranteed);
+            mGameOn.MenuItems.Add(trayMenuBattery);
             trayMenu.MenuItems.Add(mGameOn);
 
             trayMenuDesktopBalanced = new MenuItem("☆ Balanced Standby (50% EPP, Boost Mode 3, D3cold)", (s, e) => SelectDesktopProfile("desktop"));
             trayMenuDesktopSilent = new MenuItem("☾ Silent Power Saver (80% EPP, No Boost, D3cold)", (s, e) => SelectDesktopProfile("powersaver"));
             trayMenuDesktopCold = new MenuItem("❄ Cold & Quiet (GPU Clamped 2100 MHz)", (s, e) => SelectDesktopProfile("cold"));
             trayMenuDesktopGuaranteed = new MenuItem("★ Efficient Guaranteed (EPP 25%, Boost Mode 6)", (s, e) => SelectDesktopProfile("guaranteed"));
+            trayMenuDesktopBattery = new MenuItem("🔋 Eco Battery (E-Cores Only, No Boost, GPU 1200 MHz)", (s, e) => SelectDesktopProfile("battery"));
 
             MenuItem mGameOff = new MenuItem("☆ Game OFF Standby Profile");
             mGameOff.MenuItems.Add(trayMenuDesktopBalanced);
             mGameOff.MenuItems.Add(trayMenuDesktopSilent);
             mGameOff.MenuItems.Add(trayMenuDesktopCold);
             mGameOff.MenuItems.Add(trayMenuDesktopGuaranteed);
+            mGameOff.MenuItems.Add(trayMenuDesktopBattery);
             trayMenu.MenuItems.Add(mGameOff);
             trayMenu.MenuItems.Add(new MenuItem("-"));
 

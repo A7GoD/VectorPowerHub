@@ -39,6 +39,7 @@ public partial class PowerCoreEngine : IDisposable {
     public string ColdOverride = "";
     public string GuaranteedOverride = "";
     public string DesktopOverride = "";
+    public string BatteryOverride = "";
 
     public void ResetProfileOverrides() {
         SnappyOverride = "";
@@ -95,6 +96,11 @@ public partial class PowerCoreEngine : IDisposable {
                 parseOverride(DesktopOverride, vals);
                 ApplySettingsInternal("desktop", vals[0], vals[1], vals[2], vals[3], vals[4]);
                 break;
+            case "battery":
+                vals = new int[] { 0, 0, 0, 100, 1200 };
+                parseOverride(BatteryOverride, vals);
+                ApplySettingsInternal("battery", vals[0], vals[1], vals[2], vals[3], vals[4]);
+                break;
             case "powersaver":
             case "silent":
             case "eco":
@@ -144,6 +150,8 @@ public partial class PowerCoreEngine : IDisposable {
             PowrProfNative.PowerWriteACValueIndex(IntPtr.Zero, ref s, ref subProc, ref eppGuid2, (uint)epp);
             PowrProfNative.PowerWriteDCValueIndex(IntPtr.Zero, ref s, ref subProc, ref eppGuid2, (uint)epp);
         }
+
+        ApplyCoreParkingAndScheduler(profileName == "battery");
 
         Guid activeScheme = BalancedSchemeGuid;
         PowrProfNative.PowerSetActiveScheme(IntPtr.Zero, ref activeScheme);

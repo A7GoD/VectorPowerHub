@@ -127,7 +127,8 @@ namespace VectorPowerHub {
                 // 4. Powercfg settings (ASPM, NVMe, USB)
                 string[] schemes = new string[] { "381b4222-f694-41f0-9685-ff5bb260df2e", "961cc777-2547-4f9d-8174-7d86181b8a7a", "ded574b5-45a0-4f42-8737-46345c09c238" };
                 foreach (string s in schemes) {
-                    RunCmd(string.Format("powercfg /setacvalueindex {0} SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 {1}", s, Config.PcieAspm));
+                    // Keep AC ASPM Off (0) so dGPU PCIe link / Dynamic Boost is never throttled on wall power; apply Config.PcieAspm on DC only.
+                    RunCmd(string.Format("powercfg /setacvalueindex {0} SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 0", s));
                     RunCmd(string.Format("powercfg /setdcvalueindex {0} SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 {1}", s, Config.PcieAspm));
                     RunCmd(string.Format("powercfg /setacvalueindex {0} SUB_DISK d639518a-e56d-4345-8af2-b9f32fb26109 {1}", s, Config.NvmeSleepTimeout));
                     RunCmd(string.Format("powercfg /setdcvalueindex {0} SUB_DISK d639518a-e56d-4345-8af2-b9f32fb26109 {1}", s, Config.NvmeSleepTimeout));

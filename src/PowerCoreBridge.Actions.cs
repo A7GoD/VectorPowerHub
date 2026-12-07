@@ -119,6 +119,7 @@ namespace VectorPowerHub {
                 else if (profile == "cold") PowerCoreEngine.Instance.ColdOverride = ovr;
                 else if (profile == "guaranteed") PowerCoreEngine.Instance.GuaranteedOverride = ovr;
                 else if (profile == "desktop") PowerCoreEngine.Instance.DesktopOverride = ovr;
+                else if (profile == "battery") PowerCoreEngine.Instance.BatteryOverride = ovr;
                 PowerCoreEngine.Instance.SaveUserSettings();
             }
         }
@@ -130,6 +131,7 @@ namespace VectorPowerHub {
                 else if (profile == "cold") return PowerCoreEngine.Instance.ColdOverride;
                 else if (profile == "guaranteed") return PowerCoreEngine.Instance.GuaranteedOverride;
                 else if (profile == "desktop") return PowerCoreEngine.Instance.DesktopOverride;
+                else if (profile == "battery") return PowerCoreEngine.Instance.BatteryOverride;
             }
             return "";
         }

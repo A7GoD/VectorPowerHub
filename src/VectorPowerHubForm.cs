@@ -31,6 +31,7 @@ namespace VectorPowerHub {
         private MenuItem trayMenuEfficiency;
         private MenuItem trayMenuCold;
         private MenuItem trayMenuGuaranteed;
+        private MenuItem trayMenuBattery;
         private MenuItem trayMenuCustom;
         private MenuItem trayMenuBenchmark;
 
@@ -72,6 +73,7 @@ namespace VectorPowerHub {
         private ProfileCard cardProfileEfficiency;
         private ProfileCard cardProfileCold;
         private ProfileCard cardProfileGuaranteed;
+        private ProfileCard cardProfileBattery;
 
         // Custom Tuner Overlay (Global shortcut)
         private Panel panelCustomTuner;
@@ -145,6 +147,7 @@ namespace VectorPowerHub {
         private MenuItem trayMenuDesktopSilent;
         private MenuItem trayMenuDesktopCold;
         private MenuItem trayMenuDesktopGuaranteed;
+        private MenuItem trayMenuDesktopBattery;
         private MenuItem trayMenuStartup;
         private CheckBox chkRunAtStartup;
         private Label lblCustomTunerHint;

@@ -49,6 +49,8 @@ public partial class PowerCoreEngine {
                 if (!string.IsNullOrEmpty(grd)) GuaranteedOverride = grd;
                 string dsk = ExtractJsonString(text, "DesktopOverride");
                 if (!string.IsNullOrEmpty(dsk)) DesktopOverride = dsk;
+                string bat = ExtractJsonString(text, "BatteryOverride");
+                if (!string.IsNullOrEmpty(bat)) BatteryOverride = bat;
             } catch { }
         }
     }
