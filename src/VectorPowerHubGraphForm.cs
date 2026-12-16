@@ -63,14 +63,13 @@ namespace VectorPowerHub {
 
         public void AddSnapshot(HubTelemetrySnapshot snap) {
             if (!IsRecording) return;
-            canvas.AddDataPoint((float)snap.CpuPowerW, (float)snap.GpuPowerW, (float)snap.Fps);
+            canvas.AddDataPoint((float)snap.CpuPowerW, (float)snap.GpuPowerW);
         }
     }
 
     public class GraphCanvas : Control {
         private List<float> cpuData = new List<float>();
         private List<float> gpuData = new List<float>();
-        private List<float> fpsData = new List<float>();
         private int maxPoints = 150; // Increased density
 
         public GraphCanvas() {
@@ -78,15 +77,13 @@ namespace VectorPowerHub {
             this.BackColor = Color.FromArgb(14, 18, 24);
         }
 
-        public void AddDataPoint(float cpu, float gpu, float fps) {
+        public void AddDataPoint(float cpu, float gpu) {
             cpuData.Add(cpu);
             gpuData.Add(gpu);
-            fpsData.Add(fps);
 
             if (cpuData.Count > maxPoints) {
                 cpuData.RemoveAt(0);
                 gpuData.RemoveAt(0);
-                fpsData.RemoveAt(0);
             }
             this.Invalidate();
         }
@@ -94,7 +91,6 @@ namespace VectorPowerHub {
         public void Clear() {
             cpuData.Clear();
             gpuData.Clear();
-            fpsData.Clear();
             this.Invalidate();
         }
 
@@ -105,11 +101,11 @@ namespace VectorPowerHub {
 
             int w = this.Width;
             int h = this.Height;
-            int laneH = h / 3;
+            int laneH = h / 2;
 
             // Draw grid
             using (Pen gridPen = new Pen(Color.FromArgb(20, 25, 30), 1)) {
-                for (int i = 0; i < 3; i++) g.DrawLine(gridPen, 0, i * laneH, w, i * laneH);
+                for (int i = 0; i < 2; i++) g.DrawLine(gridPen, 0, i * laneH, w, i * laneH);
                 for (int i = 0; i < 10; i++) g.DrawLine(gridPen, i * (w / 10), 0, i * (w / 10), h);
             }
 
@@ -118,7 +114,6 @@ namespace VectorPowerHub {
 
             DrawLane(g, cpuData, Color.Cyan, 0, laneH, w, stepX, "CPU POWER (W)", 200f);
             DrawLane(g, gpuData, Color.LimeGreen, laneH, laneH, w, stepX, "GPU POWER (W)", 250f);
-            DrawLane(g, fpsData, Color.Gold, laneH * 2, laneH, w, stepX, "FPS", 300f);
         }
 
         private void DrawLane(Graphics g, List<float> data, Color baseColor, int startY, int h, int w, float stepX, string title, float defaultMax) {

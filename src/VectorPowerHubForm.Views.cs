@@ -43,8 +43,8 @@ namespace VectorPowerHub {
                 "CLAMPED High Efficiency (OPTIMAL CEILING)",
                 ColorAccentGold,
                 new string[] {
-                    "• P-Core Efficiency Clamp (85%)",
-                    "• E-Core Efficiency Clamp (70%)",
+                    "• P-Core Clamp: 4900 MHz",
+                    "• E-Core Clamp: 2800 MHz",
                     "• Optimal CPU Ceiling (Zero Starve)",
                     "• 100% Guaranteed GPU Headroom",
                     "• Rock-solid frame pacing",

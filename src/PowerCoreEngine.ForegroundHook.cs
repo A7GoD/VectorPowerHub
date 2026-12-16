@@ -49,7 +49,6 @@ public partial class PowerCoreEngine : IDisposable {
             _currentGameName = gameName;
             _isGameMode = true;
             _gameModeExitTimer = 0.0;
-            _zeroFpsCycleCount = 0;
 
             if (_autoProfileSwitching) {
                 ApplyProfileInternal(_selectedGamingProfile);

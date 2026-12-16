@@ -48,8 +48,9 @@ namespace VectorPowerHub {
         private void FinishBenchmarkRun(string originalProfile, List<BenchmarkResultInfo> results) {
             // Cleanup & Restore
             bridge.SetBenchmarking(false);
+            // Applying the original profile also restores its GPU clock policy (cap or reset),
+            // so no extra nvidia-smi reset belongs here: it would undo a capped original profile.
             ApplyBenchmarkProfile(originalProfile);
-            RunCmd("nvidia-smi -rgc");
 
             // Determine Winner (must have > 0.0 FPS)
             BenchmarkResultInfo winner = null;

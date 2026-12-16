@@ -87,9 +87,15 @@ namespace VectorPowerHub {
             // Initial responsive layout pass
             PerformResponsiveLayout();
 
-            // Force apply default standby settings on startup
-            SelectDesktopProfile(currentSelectedDesktopProfile ?? "desktop");
-            SelectProfile(currentSelectedGamingProfile ?? "snappy");
+            // Sync UI profile state from persisted PowerCoreEngine settings (do not overwrite with defaults)
+            if (PowerCoreEngine.Instance != null) {
+                currentSelectedGamingProfile = PowerCoreEngine.Instance.SelectedGamingProfile ?? "snappy";
+                currentSelectedDesktopProfile = PowerCoreEngine.Instance.SelectedDesktopProfile ?? "desktop";
+                isAutoProfileSwitchingEnabled = PowerCoreEngine.Instance.AutoProfileSwitching;
+                currentSelectedProfile = currentSelectedDesktopProfile;
+            }
+            UpdateAutoSwitchVisuals();
+            UpdateProfileCardsVisualState();
             
             // Apply OS Power Optimizations on boot
             OsOptimizationsManager.ApplyAll();

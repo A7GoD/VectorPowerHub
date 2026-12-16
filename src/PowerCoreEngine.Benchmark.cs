@@ -55,7 +55,7 @@ public partial class PowerCoreEngine : IDisposable {
             // Benchmark Suite Profiles
             List<BenchmarkProfileConfig> suite = new List<BenchmarkProfileConfig>();
             suite.Add(new BenchmarkProfileConfig("snappy", "Snappy-Pacing (Mode 4, EPP 30%, Uncapped)", 0, 0, 4, 30, 0));
-            suite.Add(new BenchmarkProfileConfig("clamped", "High Efficiency Clamp (Mode 4, EPP 25%, P-Core 4900, E-Core 2800)", 4900, 2800, 4, 25, 0));
+            suite.Add(new BenchmarkProfileConfig("clamped", string.Format("High Efficiency Clamp (Mode 4, EPP 25%, P-Core {0}, E-Core {1})", ClampedPCoreMhz, ClampedECoreMhz), ClampedPCoreMhz, ClampedECoreMhz, 4, 25, 0));
             suite.Add(new BenchmarkProfileConfig("cold", "Cold & Quiet / GPU-Shift (Mode 3, EPP 65%, GPU 2100 MHz)", 0, 0, 3, 65, 2100));
             suite.Add(new BenchmarkProfileConfig("guaranteed", "Efficient Guaranteed (Mode 6, EPP 25%, Uncapped)", 0, 0, 6, 25, 0));
 
@@ -122,8 +122,10 @@ public partial class PowerCoreEngine : IDisposable {
                         }
 
                         // Outlier Detection 2: Loading Screen Freeze Detection
+                        // Only meaningful when a real frame rate is available; a synthetic or
+                        // missing FPS must never mark a sample as an outlier.
                         // If FPS < 20 and GPU Utilization < 15%, game is undergoing level transition/freeze
-                        if (sample.Fps < 20.0 && sample.GpuUtilPct < 15) {
+                        if (sample.Fps > 0.0 && sample.Fps < 20.0 && sample.GpuUtilPct < 15) {
                             sample.IsLoadingScreen = true;
                             sample.IsOutlier = true;
                             sample.OutlierReason = string.IsNullOrEmpty(sample.OutlierReason)
@@ -143,8 +145,9 @@ public partial class PowerCoreEngine : IDisposable {
                             prog.WarmupRemainingSeconds = 0;
                             prog.IsWarmingUp = false;
                             string outlierNotice = sample.IsOutlier ? " [OUTLIER EXCLUDED]" : "";
-                            prog.StatusMessage = string.Format("Sampling #{0}/{1}: {2:F1} FPS | CPU: {3:F1}W | GPU: {4:F1}W{5}",
-                                iter, iterationsPerProfile, sample.Fps, sample.CpuPowerW, sample.GpuPowerW, outlierNotice);
+                            string fpsLabel = (sample.Fps > 0.0) ? string.Format("{0:F1} FPS", sample.Fps) : "FPS: N/A (no capture source)";
+                            prog.StatusMessage = string.Format("Sampling #{0}/{1}: {2} | CPU: {3:F1}W | GPU: {4:F1}W{5}",
+                                iter, iterationsPerProfile, fpsLabel, sample.CpuPowerW, sample.GpuPowerW, outlierNotice);
                             prog.CurrentFps = sample.Fps;
                             prog.CurrentCpuPowerW = sample.CpuPowerW;
                             prog.CurrentGpuPowerW = sample.GpuPowerW;

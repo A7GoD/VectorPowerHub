@@ -64,7 +64,7 @@ namespace VectorPowerHub {
             // Title
             using (Font fTitle = new Font("Segoe UI", 10f, FontStyle.Bold))
             using (Brush bTitle = new SolidBrush(VectorPowerHubForm.ColorTextMuted)) {
-                g.DrawString("IN-GAME FPS TELEMETRY", fTitle, bTitle, 14, 14);
+                g.DrawString("IN-GAME FRAME RATE", fTitle, bTitle, 14, 14);
             }
 
             // Monospace Jitter-Free Digits (Consolas 28pt Bold)
@@ -79,12 +79,16 @@ namespace VectorPowerHub {
                     fpsStr = fps.ToString("F1");
                     unitStr = "FPS";
                 } else {
-                    fpsStr = "3D ON";
-                    unitStr = "ACTIVE";
+                    // No real capture backend: show that the value is unavailable instead of
+                    // presenting an estimate derived from GPU load.
+                    fpsStr = "N/A";
+                    unitStr = "NO FPS SOURCE";
+                    numColor = Color.FromArgb(150, 150, 150);
+                    unitColor = VectorPowerHubForm.ColorTextDim;
                 }
             } else {
                 fpsStr = "STANDBY";
-                unitStr = "AWAITING ENGINE";
+                unitStr = "";
                 numColor = Color.FromArgb(80, 80, 80);
                 unitColor = Color.FromArgb(60, 60, 60);
             }
@@ -140,8 +144,8 @@ namespace VectorPowerHub {
 
             // Subtitle
             string subText = (isGameMode && fps <= 0.1)
-                ? "Hardware Fallback • dGPU Dynamic Telemetry Engine"
-                : "Passive Foreground Detection Engine • 0% Overhead";
+                ? "Game detected • frame-rate capture unavailable"
+                : "Passive game detection • zero polling overhead";
             using (Font fSub = new Font("Segoe UI", 8.5f, FontStyle.Regular))
             using (Brush bSub = new SolidBrush(VectorPowerHubForm.ColorTextDim)) {
                 g.DrawString(subText, fSub, bSub, 14, 126);

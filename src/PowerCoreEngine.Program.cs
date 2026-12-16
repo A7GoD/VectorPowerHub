@@ -15,12 +15,13 @@ class Program {
         Console.WriteLine("==================================================================");
         PowerCoreEngine engine = PowerCoreEngine.Instance;
         engine.OnTelemetryUpdated += delegate(object sender, TelemetrySnapshot snap) {
+            string fpsText = snap.Fps > 0.0 ? snap.Fps.ToString("F1") : "N/A";
             Console.WriteLine(string.Format(
-                "[{0:HH:mm:ss}] Game: {1} (PID: {2}) | FPS: {3:F1} | CPU: {4:F1}W (P:{5:F2}G E:{6:F2}G) | GPU: {7:F1}W ({8}MHz {9}C {10}%) [{11}] | Tot: {12:F1}W | Prof: {13}",
+                "[{0:HH:mm:ss}] Game: {1} (PID: {2}) | FPS: {3} | CPU: {4:F1}W (P:{5:F2}G E:{6:F2}G) | GPU: {7:F1}W ({8}MHz {9}C {10}%) [{11}] | Tot: {12:F1}W | Prof: {13}",
                 DateTime.Now,
                 snap.IsGameMode ? snap.ActiveGameName : "No Game",
                 snap.ActiveGamePid,
-                snap.Fps,
+                fpsText,
                 snap.CpuPowerW,
                 snap.PCoreGhz,
                 snap.ECoreGhz,
@@ -50,8 +51,10 @@ class Program {
                     Console.WriteLine("\n[BENCHMARK COMPLETE] Summary:");
                     for (int i = 0; i < results.Count; i++) {
                         BenchmarkResult r = results[i];
-                        Console.WriteLine(string.Format("  {0}: Cleaned FPS: {1:F1} (1% Low: {2:F1}) | CPU: {3:F1}W | GPU: {4:F1}W | Samples: {5} (Discarded: {6})",
-                            r.ProfileName, r.CleanedAvgFps, r.Cleaned1PercentLowFps, r.CleanedAvgCpuPowerW, r.CleanedAvgGpuPowerW, r.CleanedSampleCount, r.DiscardedSampleCount));
+                        string fpsText = r.CleanedAvgFps > 0.0 ? r.CleanedAvgFps.ToString("F1") : "N/A";
+                        string lowText = r.Cleaned1PercentLowFps > 0.0 ? r.Cleaned1PercentLowFps.ToString("F1") : "N/A";
+                        Console.WriteLine(string.Format("  {0}: Cleaned FPS: {1} (1% Low: {2}) | CPU: {3:F1}W | GPU: {4:F1}W | Samples: {5} (Discarded: {6})",
+                            r.ProfileName, fpsText, lowText, r.CleanedAvgCpuPowerW, r.CleanedAvgGpuPowerW, r.CleanedSampleCount, r.DiscardedSampleCount));
                     }
                 }
             );

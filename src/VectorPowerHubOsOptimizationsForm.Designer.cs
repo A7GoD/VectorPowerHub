@@ -6,10 +6,10 @@ using System.Linq;
 
 namespace VectorPowerHub {
     public partial class VectorPowerHubOsOptimizationsForm : Form {
-        private ComboBox comboWifiMimo, comboAudioTimeout, comboAspm, comboNvmeSleep;
-        private CheckBox chkWifiThroughput, chkWifiEee, chkWifiPacketCoal, chkPreventUsbLag, chkUsbSelSuspend, chkDisableBloatware;
+        private ComboBox comboWifiMimo, comboAudioTimeout, comboAspm, comboDiskSleep;
+        private CheckBox chkWifiThroughput, chkWifiEee, chkWifiPacketCoal, chkUsbSuspend, chkNvmeNoppme, chkDisableBloatware;
         private NumericUpDown numProcAutoActivity, numCoreParking, numProcPerfInc, numProcPerfDec, numCoreParkingDec, numCoreParkingIncTime;
-        private NumericUpDown numDiskAhci, numGpuPref, numHibernate, numAutoHwp, numIntelGraphics;
+        private NumericUpDown numHibernate, numAutoHwp, numIntelGraphics;
         private GlowButton btnApplyOptimizations;
         private ToolTip tooltip;
         private TableLayoutPanel mainLayout;
@@ -47,8 +47,7 @@ namespace VectorPowerHub {
             chkWifiPacketCoal = AddToggle(col1, "Packet Coalescing");
 
             AddCategory(col1, "USB & Input Latency");
-            chkPreventUsbLag = AddToggle(col1, "Prevent Keyboard Wake Lag (Force D2 State)");
-            chkUsbSelSuspend = AddToggle(col1, "Enable USB Selective Suspend (Battery Mode)");
+            chkUsbSuspend = AddToggle(col1, "Enable USB Selective Suspend (Devices sleep when idle)");
 
             AddCategory(col1, "Audio Devices");
             comboAudioTimeout = AddDropdown(col1, "Deep Sleep Timeout", new[] { "Disabled", "5 Seconds", "30 Seconds", "1 Minute" });
@@ -56,8 +55,8 @@ namespace VectorPowerHub {
             // Column 2
             AddCategory(col2, "PCIe & Storage");
             comboAspm = AddDropdown(col2, "PCIe ASPM Level", new[] { "Off", "Moderate", "Maximum Power Savings" });
-            comboNvmeSleep = AddDropdown(col2, "NVMe Deep Sleep Timeout", new[] { "10ms", "50ms", "100ms", "1000ms" });
-            numDiskAhci = AddNumeric(col2, "AHCI Link Power Mgmt (0-4, 4=Max)", 4, 0, 4, "0 = Active (No sleep). 4 = Lowest power state (HIPM+DIPM). Microsoft recommends 4.");
+            comboDiskSleep = AddDropdown(col2, "Disk Sleep Timeout", new[] { "30 Seconds", "1 Minute", "5 Minutes", "Never" });
+            chkNvmeNoppme = AddToggle(col2, "Allow NVMe Deep Power States (NOPPME)");
 
             AddCategory(col2, "Advanced CPU Tuning");
             numProcAutoActivity = AddNumeric(col2, "Auto Activity Window (Microseconds)", 2000000, 0, 10000000, "Time the processor waits before changing performance states. 2000000 = 2 seconds.");
@@ -69,10 +68,9 @@ namespace VectorPowerHub {
             numAutoHwp = AddNumeric(col2, "Intel Thread Director (HWP)", 1, 0, 1, "Turn ON for max battery (Spreads load, limits ~4.5GHz). Turn OFF for max single-core gaming (Unlocks 5.6GHz, consumes 2x power).");
 
             AddCategory(col2, "System Policies");
-            numGpuPref = AddNumeric(col2, "GPU Preference (0=Perf, 1=Power)", 1, 0, 1, "0 = Force dGPU. 1 = Low Power (iGPU preferred for non-games).");
-            numIntelGraphics = AddNumeric(col2, "Intel Graphics Plan (0=Max Bat)", 0, 0, 3, "0 = Maximum Battery Life. 1 = Balanced. 2 = Maximum Performance.");
+            numIntelGraphics = AddNumeric(col2, "Intel Graphics Plan (0=Max Bat)", 0, 0, 2, "0 = Maximum Battery Life. 1 = Balanced. 2 = Maximum Performance.");
             numHibernate = AddNumeric(col2, "Hibernate After Sleep (0=Never)", 0, 0, 1, "0 = Disable hybrid sleep/hibernate transition, stays in fast S3/S0ix.");
-            chkDisableBloatware = AddToggle(col2, "Block MSI/Nahimic/Xbox Bloatware");
+            chkDisableBloatware = AddToggle(col2, "Block MSI/Nahimic Lighting Bloatware");
 
             // Add a final spring row to push everything to the top
             col1.RowCount++;

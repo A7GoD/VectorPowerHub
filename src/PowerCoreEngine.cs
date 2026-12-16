@@ -154,12 +154,6 @@ public partial class PowerCoreEngine : IDisposable {
     private int _customEpp;
     private int _customGpuClockMhz;
 
-    private static string FpsFilePath {
-        get {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "game_fps.txt");
-        }
-    }
-
     private static string PcoreCapFilePath {
         get {
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "game_pcore_cap.txt");

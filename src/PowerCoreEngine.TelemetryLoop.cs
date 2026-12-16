@@ -38,26 +38,17 @@ public partial class PowerCoreEngine : IDisposable {
 
         int detectedGamePid = 0;
         string detectedGameName = "";
-        double detectedFps = 0.0;
+        // Frame rate is never synthesized: no FPS source is wired into the engine, so the
+        // snapshot reports 0.0 (= "not captured") until a real capture backend exists.
         int foregroundPid = Win32Native.GetForegroundProcessId();
 
-        // Push-hook tracks _currentGamePid directly. Verify process is still alive.
-        if (_isGameMode && _currentGamePid > 0) {
-            bool isAlive = false;
-            try {
-                using (Process curP = Process.GetProcessById(_currentGamePid)) {
-                    if (!curP.HasExited) isAlive = true;
-                }
-            } catch { }
-
-            if (isAlive) {
-                detectedGamePid = _currentGamePid;
-                detectedGameName = _currentGameName;
-                detectedFps = ResolveFallbackFps();
-            } else {
-                _currentGamePid = 0;
-                _currentGameName = "";
-            }
+        // Push-hook tracks _currentGamePid directly. Only a focused, alive game keeps
+        // game mode armed; an unfocused running game is handled by the exit grace timer.
+        int focusedGamePid;
+        string focusedGameName;
+        if (TryGetFocusedTrackedGame(foregroundPid, out focusedGamePid, out focusedGameName)) {
+            detectedGamePid = focusedGamePid;
+            detectedGameName = focusedGameName;
         }
 
         // Fast fallback: If foreground window is currently a game
@@ -66,11 +57,32 @@ public partial class PowerCoreEngine : IDisposable {
             if (IsGameProcess(foregroundPid, false, out fgName)) {
                 detectedGamePid = foregroundPid;
                 detectedGameName = fgName;
-                detectedFps = ResolveFallbackFps();
                 OnGameForegroundDetected(foregroundPid, fgName);
             }
         }
 
-        EvaluateCycleEnforcement(elapsed, detectedGamePid, detectedGameName, detectedFps, foregroundPid);
+        EvaluateCycleEnforcement(elapsed, detectedGamePid, detectedGameName);
+    }
+
+    private bool TryGetFocusedTrackedGame(int foregroundPid, out int gamePid, out string gameName) {
+        gamePid = 0;
+        gameName = "";
+        if (!_isGameMode || _currentGamePid <= 0 || foregroundPid != _currentGamePid) return false;
+
+        bool isAlive = false;
+        try {
+            using (Process curP = Process.GetProcessById(_currentGamePid)) {
+                if (!curP.HasExited) isAlive = true;
+            }
+        } catch { }
+
+        if (!isAlive) {
+            _currentGamePid = 0;
+            _currentGameName = "";
+            return false;
+        }
+        gamePid = _currentGamePid;
+        gameName = _currentGameName;
+        return true;
     }
 }

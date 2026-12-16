@@ -8,10 +8,13 @@ public partial class PowerCoreEngine {
         Guid cpMax1Guid = CpMaxCores1Guid;
         Guid schedGuid = SchedPolicyGuid;
         Guid shortSchedGuid = ShortSchedPolicyGuid;
+        Guid heteroInitGuid = HeteroClass1InitGuid;
+        Guid heteroFloorGuid = HeteroClass0FloorGuid;
 
-        // Battery mode: park P-cores (Class 1 max=0, min=0) and steer threads to E-cores (policy 3 = Efficient).
-        // Normal mode: restore balanced parking (min=10, Class 1 max=100) and Automatic scheduler (policy 5).
-        uint cpMin = batteryMode ? 0u : 10u;
+        // Battery mode: park P-cores (Class 1 max=0) and steer threads to E-cores (policy 3 = Efficient).
+        // Normal mode: keep every core schedulable (Class 1 max=100) with Automatic scheduler (policy 5).
+        // The core-parking floor is 0% on both AC and DC: no cores stay parked while the machine is in use.
+        uint cpMin = 0u;
         uint cpMax1 = batteryMode ? 0u : 100u;
         uint schedPolicy = batteryMode ? 3u : 5u;
 
@@ -28,6 +31,12 @@ public partial class PowerCoreEngine {
 
             PowrProfNative.PowerWriteACValueIndex(IntPtr.Zero, ref s, ref subProc, ref shortSchedGuid, schedPolicy);
             PowrProfNative.PowerWriteDCValueIndex(IntPtr.Zero, ref s, ref subProc, ref shortSchedGuid, schedPolicy);
+
+            PowrProfNative.PowerWriteACValueIndex(IntPtr.Zero, ref s, ref subProc, ref heteroInitGuid, 5u);
+            PowrProfNative.PowerWriteDCValueIndex(IntPtr.Zero, ref s, ref subProc, ref heteroInitGuid, 5u);
+
+            PowrProfNative.PowerWriteACValueIndex(IntPtr.Zero, ref s, ref subProc, ref heteroFloorGuid, 5u);
+            PowrProfNative.PowerWriteDCValueIndex(IntPtr.Zero, ref s, ref subProc, ref heteroFloorGuid, 5u);
         }
     }
 }

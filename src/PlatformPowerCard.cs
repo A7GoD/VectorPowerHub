@@ -55,8 +55,13 @@ namespace VectorPowerHub {
             }
 
             int ceilingW = 215;
+            bool ceilingEnforced = false;
             try {
-                if (PowerCoreEngine.Instance != null) ceilingW = PowerCoreEngine.Instance.PlatformPowerCeilingW;
+                if (PowerCoreEngine.Instance != null) {
+                    ceilingW = PowerCoreEngine.Instance.PlatformPowerCeilingW;
+                    ceilingEnforced = PowerCoreEngine.Instance.EnforcePowerCeiling &&
+                        !PowerCoreEngine.Instance.AutoPowerCeiling;
+                }
             } catch { }
             if (ceilingW <= 0) ceilingW = 215;
 
@@ -142,7 +147,9 @@ namespace VectorPowerHub {
             string pText;
             Color pBg, pBorder, pDot, pTextCol;
             if (totalW > (double)ceilingW) {
-                pText = string.Format("⚡ {0}W MAXIMUM PLATFORM CEILING EXCEEDED", ceilingW);
+                pText = ceilingEnforced
+                    ? string.Format("⚡ {0}W CEILING EXCEEDED • STEP-DOWN ACTIVE", ceilingW)
+                    : string.Format("⚡ {0}W MAXIMUM PLATFORM CEILING EXCEEDED", ceilingW);
                 pBg = Color.FromArgb(48, 18, 18);
                 pBorder = Color.FromArgb(96, 32, 32);
                 pDot = VectorPowerHubForm.ColorAccentRed;
@@ -155,7 +162,9 @@ namespace VectorPowerHub {
                 pTextCol = VectorPowerHubForm.ColorAccentGold;
             } else {
                 double headroom = Math.Max(0.0, (double)ceilingW - totalW);
-                pText = string.Format("⚡ BALANCED LOAD • {0:0.0}W DYNAMIC BOOST HEADROOM VERIFIED", headroom);
+                pText = ceilingEnforced
+                    ? string.Format("⚡ BALANCED LOAD • {0:0.0}W HEADROOM • CEILING ENFORCED", headroom)
+                    : string.Format("⚡ BALANCED LOAD • {0:0.0}W DYNAMIC BOOST HEADROOM VERIFIED", headroom);
                 pBg = Color.FromArgb(16, 32, 42);
                 pBorder = Color.FromArgb(24, 60, 80);
                 pDot = VectorPowerHubForm.ColorAccentCyan;
