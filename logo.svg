@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>VectorPowerHub</title>
+  <polygon fill="#18959C" stroke="#106B74" stroke-width="4" points="6,22 68,22 83,59 21,59"/>
+  <polygon fill="#2CB5B8" stroke="#15767D" stroke-width="4" points="24,67 86,67 98,96 36,96"/>
+  <polygon fill="#54D2D0" stroke="#208389" stroke-width="4" points="39,104 101,104 110,125 48,125"/>
+  <polygon fill="#89E7E3" stroke="#368D92" stroke-width="4" points="51,133 113,133 118,143 114,147 57,147"/>
+  <polygon fill="#BFF5F1" stroke="#51989C" stroke-width="4" points="60,155 107,155 98,164 64,164"/>
+  <polygon fill="#ECFFFC" stroke="#70A4A8" stroke-width="4" points="67,172 91,172 85,178 69,178"/>
+  <path fill="#F5F7F8" stroke="#637D90" stroke-width="4" stroke-linejoin="round" d="M242 24 L149 213 C141 230 122 236 105 227 C86 217 82 193 96 178 Z"/>
+  <circle fill="#637D90" cx="120" cy="199" r="11"/>
+</svg>

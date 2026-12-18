@@ -16,6 +16,18 @@ namespace VectorPowerHub {
         // -----------------------------------------------------------------------------------------
         [STAThread]
         public static void Main(string[] args) {
+            // The MSI runs this after copying the executable. Never start the UI or engine here.
+            if (args != null && args.Length > 0 && args[0] == "/register-startup") {
+                try {
+                    if (args.Length != 2) throw new ArgumentException();
+                    StartupTask.Configure(true, args[1]);
+                } catch (Exception) { Environment.ExitCode = 1; }
+                return;
+            }
+            RunHub(args);
+        }
+
+        private static void RunHub(string[] args) {
             int initialTab = 0;
             bool startMinimized = false;
             bool savedStartMin;
@@ -39,7 +51,7 @@ namespace VectorPowerHub {
                         form.OnTelemetryTick(null, EventArgs.Empty);
                         HubTelemetrySnapshot s = form.currentSnapshot;
                         Console.WriteLine("[TEST] Telemetry Snapshot:");
-                        Console.WriteLine(string.Format("  In-Game FPS: {0:0.0}", s.Fps));
+                        Console.WriteLine(string.Format("  In-Game FPS: {0}", s.Fps > 0.1 ? string.Format("{0:0.0} FPS", s.Fps) : "not captured (no frame-rate source)"));
                         Console.WriteLine(string.Format("  CPU Package Power: {0:0.0} W (P-Core: {1:0.00} GHz | E-Core: {2:0.00} GHz)", s.CpuPowerW, s.PCoreGhz, s.ECoreGhz));
                         Console.WriteLine(string.Format("  GPU Dynamic Draw: {0:0.0} W (Clock: {1} MHz | Temp: {2} C | Util: {3}%)", s.GpuPowerW, s.GpuClockMhz, s.GpuTempC, s.GpuUtilPct));
                         Console.WriteLine(string.Format("  Total Platform Draw: {0:0.0} W / {1:0.0} W Ceiling", s.TotalPlatformPowerW, PowerCoreEngine.Instance.PlatformPowerCeilingW));
@@ -63,39 +75,8 @@ namespace VectorPowerHub {
                             Application.DoEvents();
                             Thread.Sleep(2200);
                             form.OnTelemetryTick(null, EventArgs.Empty);
-                            if (t == 1 && form.benchResultsGrid != null) {
-                                BenchmarkResultInfo r1 = new BenchmarkResultInfo();
-                                r1.ProfileId = "snappy"; r1.ProfileName = "Snappy-Pacing (Mode 4 / EPP 30%)";
-                                r1.CleanedAvgFps = 144.2; r1.RawAvgFps = 141.8;
-                                r1.CleanedOnePercentLow = 98.5; r1.RawOnePercentLow = 84.1;
-                                r1.AvgCpuPowerW = 46.2; r1.AvgGpuPowerW = 118.5; r1.AvgTotalPowerW = 164.7;
-                                r1.EfficiencyScore = 144.2 / 164.7; r1.IsWinner = true;
-                                form.benchResultsGrid.AddOrUpdateResult(r1);
-
-                                BenchmarkResultInfo r2 = new BenchmarkResultInfo();
-                                r2.ProfileId = "clamped"; r2.ProfileName = "Sweet-Spot Efficiency (Optimal Ceiling)";
-                                r2.CleanedAvgFps = 138.6; r2.RawAvgFps = 137.0;
-                                r2.CleanedOnePercentLow = 95.2; r2.RawOnePercentLow = 91.0;
-                                r2.AvgCpuPowerW = 38.4; r2.AvgGpuPowerW = 118.1; r2.AvgTotalPowerW = 156.5;
-                                r2.OutliersFilteredCount = 1; r2.OutlierDetails = "Freeze";
-                                r2.EfficiencyScore = 138.6 / 156.5;
-                                form.benchResultsGrid.AddOrUpdateResult(r2);
-
-                                BenchmarkResultInfo r3 = new BenchmarkResultInfo();
-                                r3.ProfileId = "cold"; r3.ProfileName = "Cold & Quiet (GPU 2100 MHz)";
-                                r3.CleanedAvgFps = 0.0; r3.RawAvgFps = 0.0;
-                                r3.CleanedOnePercentLow = 0.0; r3.RawOnePercentLow = 0.0;
-                                r3.AvgCpuPowerW = 28.5; r3.AvgGpuPowerW = 85.2; r3.AvgTotalPowerW = 113.7;
-                                form.benchResultsGrid.AddOrUpdateResult(r3);
-
-                                BenchmarkResultInfo r4 = new BenchmarkResultInfo();
-                                r4.ProfileId = "guaranteed"; r4.ProfileName = "Efficient Guaranteed (Mode 6 / EPP 25%)";
-                                r4.CleanedAvgFps = 142.5; r4.RawAvgFps = 140.8;
-                                r4.CleanedOnePercentLow = 96.2; r4.RawOnePercentLow = 88.5;
-                                r4.AvgCpuPowerW = 48.0; r4.AvgGpuPowerW = 118.3; r4.AvgTotalPowerW = 166.3;
-                                r4.EfficiencyScore = 142.5 / 166.3;
-                                form.benchResultsGrid.AddOrUpdateResult(r4);
-                            }
+                            // The benchmark grid is rendered with its real (empty) state: no
+                            // sample data is fabricated for preview screenshots.
                             Application.DoEvents();
 
                             Bitmap bmp = new Bitmap(form.Width, form.Height);
@@ -106,7 +87,9 @@ namespace VectorPowerHub {
                             string outName = Path.Combine(outDir, string.Format("tab{0}_preview.png", t));
                             bmp.Save(outName, System.Drawing.Imaging.ImageFormat.Png);
                             Console.WriteLine(string.Format("[SCREENSHOT] Saved tab {0} to {1}", t, outName));
-                            form.Close();
+                            // Hide instead of Close: closing routes through ExitApplication and
+                            // would terminate the offscreen renderer before the next tab.
+                            form.Hide();
                         }
                     }
                     return;

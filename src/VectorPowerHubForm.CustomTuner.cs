@@ -24,7 +24,7 @@ namespace VectorPowerHub {
             panelCustomTuner.Visible = false;
 
             lblTunerTitle = new Label();
-            lblTunerTitle.Text = "⚙ REAL-TIME HARDWARE TUNER • SYSTEM CPU & dGPU";
+            lblTunerTitle.Text = "Hardware tuner";
             lblTunerTitle.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
             lblTunerTitle.ForeColor = ColorAccentPurple;
             lblTunerTitle.Location = new Point(28, 18);
@@ -56,7 +56,7 @@ namespace VectorPowerHub {
 
             // 1. P-Core Limit Slider (Col 1, Row 1: X=28, W=400, Label Y=56, Track Y=84)
             lblPcoreVal = new Label();
-            lblPcoreVal.Text = "P-Core Limit: Unbounded (5.5 GHz)";
+            lblPcoreVal.Text = "P-core: Uncapped";
             lblPcoreVal.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             lblPcoreVal.ForeColor = ColorAccentCyan;
             lblPcoreVal.Location = new Point(28, 56);
@@ -74,7 +74,7 @@ namespace VectorPowerHub {
             trackPcore.Size = new Size(400, 45);
             trackPcore.ValueChanged += (s, e) => {
                 lblPcoreVal.Text = (trackPcore.Value == 55)
-                    ? "P-Core Limit: Unbounded (5.5 GHz)"
+                    ? "P-core: Uncapped"
                     : string.Format("P-Core Limit: {0:0.0} GHz ({1}00 MHz)", trackPcore.Value / 10.0, trackPcore.Value);
             };
 

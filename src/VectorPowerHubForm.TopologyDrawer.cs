@@ -14,13 +14,14 @@ using Microsoft.Win32;
 namespace VectorPowerHub {
     public partial class VectorPowerHubForm : Form {
         private void ToggleTopologyTuningDrawer() {
-            panelTopologyTuningDrawer.Visible = !panelTopologyTuningDrawer.Visible;
-            if (panelTopologyTuningDrawer.Visible) {
-                btnToggleTopologyTuning.Text = "⚙ ADVANCED HARDWARE TUNING CONTROLS [▲ Click to Collapse]";
+            drawerOpen = !drawerOpen;
+            panelTopologyTuningDrawer.Visible = drawerOpen;
+            if (drawerOpen) {
+                btnToggleTopologyTuning.Text = "Hide hardware tuning";
                 btnToggleTopologyTuning.BorderColor = ColorAccentGold;
                 btnToggleTopologyTuning.TextColor = ColorAccentGold;
             } else {
-                btnToggleTopologyTuning.Text = "⚙ ADVANCED HARDWARE TUNING CONTROLS [▼ Click to Expand]";
+                btnToggleTopologyTuning.Text = "Show hardware tuning";
                 btnToggleTopologyTuning.BorderColor = ColorBorder;
                 btnToggleTopologyTuning.TextColor = ColorTextMuted;
             }

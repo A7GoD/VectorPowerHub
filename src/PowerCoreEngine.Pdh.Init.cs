@@ -3,6 +3,18 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 public partial class PowerCoreEngine : IDisposable {
+    [DllImport("powrprof.dll")]
+    private static extern uint CallNtPowerInformation(int level, IntPtr input, uint length,
+        [Out] uint[] output, int outputBytes);
+
+    private uint[] processorPowerInfo;
+
+    private double NominalGhz(int logicalId) {
+        // PROCESSOR_POWER_INFORMATION: Number, MaxMhz, CurrentMhz, MhzLimit, MaxIdleState, CurrentIdleState.
+        int offset = logicalId * 6;
+        return processorPowerInfo != null && offset + 1 < processorPowerInfo.Length
+            ? processorPowerInfo[offset + 1] / 1000.0 : 0;
+    }
     // CPU TELEMETRY INITIALIZATION & TEARDOWN (PDH P/INVOKE)
     // ---------------------------------------------------------------------------------------------
     private void InitPdh() {
@@ -13,6 +25,9 @@ public partial class PowerCoreEngine : IDisposable {
             }
 
             BuildTopology();
+            processorPowerInfo = new uint[Environment.ProcessorCount * 6];
+            if (CallNtPowerInformation(11, IntPtr.Zero, 0, processorPowerInfo, processorPowerInfo.Length * 4) != 0)
+                processorPowerInfo = null;
 
             uint res = PdhNative.PdhOpenQueryW(null, IntPtr.Zero, out _hPdhQuery);
             if (res == 0) {

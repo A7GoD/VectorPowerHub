@@ -9,10 +9,10 @@ namespace VectorPowerHub {
                 ApplyPowerCfgValues(0, 0, 4, 30);
                 RunCmd("nvidia-smi -rgc");
             } else if (profileId == "clamped") {
-                ApplyPowerCfgValues(4900, 2800, 4, 25);
+                ApplyPowerCfgValues(PowerCoreEngine.ClampedPCoreMhz, PowerCoreEngine.ClampedECoreMhz, 4, 25);
                 RunCmd("nvidia-smi -rgc");
             } else if (profileId == "cold") {
-                ApplyPowerCfgValues(0, 0, 3, 20);
+                ApplyPowerCfgValues(0, 0, 3, 65);
                 RunCmd("nvidia-smi -lgc 300,2100");
             } else if (profileId == "guaranteed") {
                 ApplyPowerCfgValues(0, 0, 6, 25);
@@ -32,10 +32,10 @@ namespace VectorPowerHub {
         private void ApplyPowerCfgValues(int pcore, int ecore, int boostMode, int epp, bool batteryMode = false) {
             string[] schemes = new string[] {
                 "381b4222-f694-41f0-9685-ff5bb260df2e",
-                "961cc777-2547-4f9d-8174-7d86181b8a7a",
-                "ded574b5-45a0-4f42-8737-46345c09c238"
+                "a1841308-3541-4fab-bc81-f71556f20b4a",
+                "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
             };
-            int cpMin = batteryMode ? 0 : 10;
+            int cpMin = 0; // Core-parking floor is 0% on AC and DC
             int cpMax1 = batteryMode ? 0 : 100;
             int sched = batteryMode ? 3 : 5;
             foreach (string s in schemes) {
@@ -55,15 +55,15 @@ namespace VectorPowerHub {
                 RunCmd(string.Format("powercfg /setdcvalueindex {0} SUB_PROCESSOR 93b8b6dc-0698-4d1c-9ee4-0644e900c85d {1}", s, sched));
                 RunCmd(string.Format("powercfg /setacvalueindex {0} SUB_PROCESSOR bae08b81-2d5e-4688-ad6a-13243356654b {1}", s, sched));
                 RunCmd(string.Format("powercfg /setdcvalueindex {0} SUB_PROCESSOR bae08b81-2d5e-4688-ad6a-13243356654b {1}", s, sched));
+                RunCmd(string.Format("powercfg /setacvalueindex {0} SUB_PROCESSOR 1facfc65-a930-4bc5-9f38-504ec097bbc0 5", s));
+                RunCmd(string.Format("powercfg /setdcvalueindex {0} SUB_PROCESSOR 1facfc65-a930-4bc5-9f38-504ec097bbc0 5", s));
+                RunCmd(string.Format("powercfg /setacvalueindex {0} SUB_PROCESSOR fddc842b-8364-4edc-94cf-c17f60de1c80 5", s));
+                RunCmd(string.Format("powercfg /setdcvalueindex {0} SUB_PROCESSOR fddc842b-8364-4edc-94cf-c17f60de1c80 5", s));
                 
                 // Enforce Maximum Power Saving (Index 3) for Wi-Fi on DC
                 RunCmd(string.Format("powercfg /setdcvalueindex {0} 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 3", s));
             }
             RunCmd("powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e");
-
-            try {
-                File.WriteAllText(@"C:\Users\a7god\game_pcore_cap.txt", pcore.ToString() + "\n");
-            } catch { }
         }
 
         private void RunCmd(string cmd) {

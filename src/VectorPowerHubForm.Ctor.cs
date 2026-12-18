@@ -42,11 +42,11 @@ namespace VectorPowerHub {
 
             this.Text = "Vector Power Hub - " + sysModel;
             try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-            this.FormBorderStyle = FormBorderStyle.None;
+            this.FormBorderStyle = FormBorderStyle.Sizable;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.AutoScaleMode = AutoScaleMode.None;
-            this.Size = new Size(1160, 800);
-            this.MinimumSize = new Size(1120, 720);
+            this.MinimumSize = SizeFromClientSize(new Size(720, 520));
+            this.ClientSize = new Size(1160, Math.Min(760, Screen.PrimaryScreen.WorkingArea.Height - 90));
             this.BackColor = ColorBgMain;
             this.ForeColor = ColorTextWhite;
             this.DoubleBuffered = true;
@@ -58,6 +58,8 @@ namespace VectorPowerHub {
 
             // Build GUI Layout
             InitializeInterface();
+            displayedTopology = PowerCoreEngine.Instance.Topology;
+            topologyControl.SetCoreData(displayedTopology, 0);
 
             InitializeSystemTray();
 
@@ -87,21 +89,26 @@ namespace VectorPowerHub {
             // Initial responsive layout pass
             PerformResponsiveLayout();
 
-            // Force apply default standby settings on startup
-            SelectDesktopProfile(currentSelectedDesktopProfile ?? "desktop");
-            SelectProfile(currentSelectedGamingProfile ?? "snappy");
+            // Sync UI profile state from persisted PowerCoreEngine settings (do not overwrite with defaults)
+            if (PowerCoreEngine.Instance != null) {
+                currentSelectedGamingProfile = PowerCoreEngine.Instance.SelectedGamingProfile ?? "snappy";
+                currentSelectedDesktopProfile = PowerCoreEngine.Instance.SelectedDesktopProfile ?? "desktop";
+                isAutoProfileSwitchingEnabled = PowerCoreEngine.Instance.AutoProfileSwitching;
+                currentSelectedProfile = currentSelectedDesktopProfile;
+            }
+            UpdateAutoSwitchVisuals();
+            UpdateProfileCardsVisualState();
             
             // Apply OS Power Optimizations on boot
             OsOptimizationsManager.ApplyAll();
 
             // Switch to requested initial tab if non-zero
-            if (initialTab > 0) {
-                SwitchTab(initialTab);
-            }
+            // Restoring a tab must not persist the scheduled task's /minimized flag.
+            if (initialTab > 0 && initialTab < tabs.Length) SelectView(initialTab);
         }
 
         // -----------------------------------------------------------------------------------------
-        // BORDERLESS WINDOW RESIZING (WM_NCHITTEST) & SINGLE-INSTANCE WAKE (WM_SHOW_HUB)
+        // Single-instance wake. Windows handles sizing, snapping and the system menu.
         // -----------------------------------------------------------------------------------------
         protected override void WndProc(ref Message m) {
             if (WM_SHOW_HUB != 0 && m.Msg == WM_SHOW_HUB) {
@@ -109,38 +116,6 @@ namespace VectorPowerHub {
                 return;
             }
 
-            const int WM_NCHITTEST = 0x84;
-            const int HTCLIENT = 1;
-            const int HTLEFT = 10;
-            const int HTRIGHT = 11;
-            const int HTTOP = 12;
-            const int HTTOPLEFT = 13;
-            const int HTTOPRIGHT = 14;
-            const int HTBOTTOM = 15;
-            const int HTBOTTOMLEFT = 16;
-            const int HTBOTTOMRIGHT = 17;
-
-            if (m.Msg == WM_NCHITTEST) {
-                base.WndProc(ref m);
-                if ((int)m.Result == HTCLIENT && this.WindowState != FormWindowState.Maximized) {
-                    Point p = this.PointToClient(new Point(m.LParam.ToInt32()));
-                    int border = 8;
-                    bool left = p.X <= border;
-                    bool right = p.X >= this.ClientSize.Width - border;
-                    bool top = p.Y <= border;
-                    bool bottom = p.Y >= this.ClientSize.Height - border;
-
-                    if (top && left) m.Result = (IntPtr)HTTOPLEFT;
-                    else if (top && right) m.Result = (IntPtr)HTTOPRIGHT;
-                    else if (bottom && left) m.Result = (IntPtr)HTBOTTOMLEFT;
-                    else if (bottom && right) m.Result = (IntPtr)HTBOTTOMRIGHT;
-                    else if (left) m.Result = (IntPtr)HTLEFT;
-                    else if (right) m.Result = (IntPtr)HTRIGHT;
-                    else if (top) m.Result = (IntPtr)HTTOP;
-                    else if (bottom) m.Result = (IntPtr)HTBOTTOM;
-                }
-                return;
-            }
             base.WndProc(ref m);
         }
 

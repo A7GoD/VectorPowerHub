@@ -47,9 +47,8 @@ namespace VectorPowerHub {
                     int.TryParse(parts[4], out vals[4]);
                 }
             } else {
-                int maxClock = 5200;
                 if (target == "snappy") vals = new int[] { 0, 0, 4, 30, 0 };
-                else if (target == "clamped") vals = new int[] { (int)(maxClock * 0.85), (int)(maxClock * 0.70), 4, 25, 0 };
+                else if (target == "clamped") vals = new int[] { PowerCoreEngine.ClampedPCoreMhz, PowerCoreEngine.ClampedECoreMhz, 4, 25, 0 };
                 else if (target == "cold") vals = new int[] { 0, 0, 3, 65, 2100 };
                 else if (target == "guaranteed") vals = new int[] { 0, 0, 6, 25, 0 };
                 else if (target == "desktop") vals = new int[] { 0, 0, 3, 50, 0 };

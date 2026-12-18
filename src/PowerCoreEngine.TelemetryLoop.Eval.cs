@@ -8,13 +8,11 @@ using System.Threading;
 using Microsoft.Win32;
 
 public partial class PowerCoreEngine : IDisposable {
-    private void EvaluateCycleEnforcement(double elapsed, int detectedGamePid, string detectedGameName, double detectedFps, int foregroundPid) {
-        DateTime now = DateTime.UtcNow;
+    private void EvaluateCycleEnforcement(double elapsed, int detectedGamePid, string detectedGameName) {
         // 3. State Machine Transition & Profile Enforcement
         if (!_isBenchmarking) {
             if (detectedGamePid > 0) {
                 _gameModeExitTimer = 0.0;
-                _currentFps = detectedFps;
                 _currentGamePid = detectedGamePid;
                 _currentGameName = detectedGameName;
 
@@ -25,69 +23,41 @@ public partial class PowerCoreEngine : IDisposable {
                     }
                     EnsureNvmlInitialized();
                 }
-            } else {
-                if (_isGameMode) {
-                    bool holdForHub = false;
-                    if ((foregroundPid == _currentHubPid || foregroundPid <= 0) && _currentGamePid > 0) {
-                        try {
-                            using (Process curP = Process.GetProcessById(_currentGamePid)) {
-                                if (!curP.HasExited) holdForHub = true;
-                            }
-                        } catch { }
-                    }
-
-                    if (holdForHub) {
-                        _gameModeExitTimer = 0.0;
-                    } else {
-                        _gameModeExitTimer += elapsed;
-                        // Sustained 15.0s idle / exit before reverting to desktop profile
-                        if (_gameModeExitTimer >= 15.0) {
-                            _isGameMode = false;
-                            _currentGamePid = 0;
-                            _currentGameName = "";
-                            _currentFps = 0.0;
-                            _gameModeExitTimer = 0.0;
-                            _zeroFpsCycleCount = 0;
-
-                            if (_autoProfileSwitching) {
-                                ApplyProfileInternal(_selectedDesktopProfile);
-                            }
-                            ShutdownNvml();
-                        }
-                    }
-                } else {
-                    _currentFps = 0.0;
+            } else if (_isGameMode) {
+                // The tracked game is alive but not in the foreground. Keep game mode through
+                // a short grace period for a brief alt-tab, then drop back to the desktop
+                // profile so an unfocused game does not keep the gaming profile applied.
+                _gameModeExitTimer += elapsed;
+                if (_gameModeExitTimer >= 15.0) {
+                    _isGameMode = false;
                     _currentGamePid = 0;
                     _currentGameName = "";
+                    _currentFps = 0.0;
                     _gameModeExitTimer = 0.0;
-                    _zeroFpsCycleCount = 0;
+                    DetachMonitoredGameProcess();
+
+                    if (_autoProfileSwitching) {
+                        ApplyProfileInternal(_selectedDesktopProfile);
+                    }
                     ShutdownNvml();
                 }
+            } else {
+                _currentFps = 0.0;
+                _currentGamePid = 0;
+                _currentGameName = "";
+                _gameModeExitTimer = 0.0;
+                ShutdownNvml();
             }
         } else {
-            // Benchmarking active: Track FPS of active game if present
-            if (detectedGamePid > 0 && (_currentGamePid <= 0 || (detectedFps > 0.0 && _currentFps <= 0.0))) {
+            // Benchmarking active: track which game is rendering, but never invent an FPS value.
+            // _currentFps stays 0.0 (= "not captured") for the whole run.
+            if (detectedGamePid > 0 && _currentGamePid <= 0) {
                 _currentGamePid = detectedGamePid;
                 _currentGameName = detectedGameName;
             }
-            if (_currentGamePid > 0) {
-                if (detectedFps > 0.0) {
-                    _currentFps = detectedFps;
-                } else {
-                    _currentFps = ResolveFallbackFps();
-                }
-            } else {
-                _currentFps = (detectedFps > 0.0) ? detectedFps : ResolveFallbackFps();
-            }
         }
 
-        // Write live FPS to game_fps.txt for cross-process telemetry
-        try {
-            string fpsStr = _isGameMode ? _currentFps.ToString("F1") : "0.0";
-            File.WriteAllText(FpsFilePath, fpsStr);
-        } catch { }
-
-        // 4. Read CPU Telemetry (Intel RAPL Package Power + 24-Core Clocks & Util)
+        // 4. Read package power, clocks and utilization.
         double cpuWatts = 0.0, pCoreGhz = 0.0, eCoreGhz = 0.0;
         double[] perCoreGhz, perCoreUtil;
         ReadCpuTelemetry(out cpuWatts, out pCoreGhz, out eCoreGhz, out perCoreGhz, out perCoreUtil);
@@ -128,6 +98,9 @@ public partial class PowerCoreEngine : IDisposable {
             gpuUtilPct = 0;
             gpuStatus = "D3cold Sleeping (0.0W) • PCIe Link Off";
         }
+
+        // 5b. Enforce the platform power ceiling on the active gaming profile.
+        EvaluatePowerCeilingGovernor(cpuWatts + gpuWatts);
 
         // 6. Construct Snapshot
         TelemetrySnapshot snapshot = new TelemetrySnapshot();

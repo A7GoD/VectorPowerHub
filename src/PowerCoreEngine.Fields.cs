@@ -24,13 +24,11 @@ public partial class PowerCoreEngine : IDisposable {
     private volatile bool _isSuspended;
 
     // Windows Game Service / GameConfigStore Cache
-    private readonly HashSet<string> _knownGameExes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _knownGamePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private DateTime _lastGameStoreScan = DateTime.MinValue;
 
     // Sustained Rendering Hysteresis State
     private double _gameModeExitTimer;
-    private int _zeroFpsCycleCount;
 
     // Process & Telemetry State
     private int _currentHubPid;
@@ -47,9 +45,9 @@ public partial class PowerCoreEngine : IDisposable {
     private IntPtr _hPdhCounterPwr;
     private IntPtr _hPdhCounterPCore;
     private IntPtr _hPdhCounterECore;
-    private IntPtr[] _hPdhCounterPerCore = new IntPtr[24];
-    private IntPtr[] _hPdhCounterPerCoreUtil = new IntPtr[24];
-    private IntPtr[] _hPdhCounterPerCoreParked = new IntPtr[24];
+    private IntPtr[] _hPdhCounterPerCore = new IntPtr[0];
+    private IntPtr[] _hPdhCounterPerCoreUtil = new IntPtr[0];
+    private IntPtr[] _hPdhCounterPerCoreParked = new IntPtr[0];
     private bool _isPdhInitialized;
 
     // NVML Device Handle
@@ -60,8 +58,8 @@ public partial class PowerCoreEngine : IDisposable {
     // POWER SCHEME & SETTING GUIDS
     // ---------------------------------------------------------------------------------------------
     private static readonly Guid BalancedSchemeGuid   = new Guid("381b4222-f694-41f0-9685-ff5bb260df2e");
-    private static readonly Guid PowerSaverSchemeGuid = new Guid("961cc777-2547-4f9d-8174-7d86181b8a7a");
-    private static readonly Guid HighPerfSchemeGuid   = new Guid("ded574b5-45a0-4f42-8737-46345c09c238");
+    private static readonly Guid PowerSaverSchemeGuid = new Guid("a1841308-3541-4fab-bc81-f71556f20b4a");
+    private static readonly Guid HighPerfSchemeGuid   = new Guid("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
 
     private static readonly Guid SubProcessorGuid     = new Guid("54533251-82be-4824-96c1-47b60b740d00");
     private static readonly Guid PCoreMaxFreqGuid     = new Guid("75b0ae3f-bce0-45a7-8c89-c9611c25e101");
@@ -73,6 +71,8 @@ public partial class PowerCoreEngine : IDisposable {
     private static readonly Guid CpMaxCores1Guid      = new Guid("ea062031-0e34-4ff1-9b6d-eb1059334029");
     private static readonly Guid SchedPolicyGuid      = new Guid("93b8b6dc-0698-4d1c-9ee4-0644e900c85d");
     private static readonly Guid ShortSchedPolicyGuid = new Guid("bae08b81-2d5e-4688-ad6a-13243356654b");
+    private static readonly Guid HeteroClass1InitGuid = new Guid("1facfc65-a930-4bc5-9f38-504ec097bbc0");
+    private static readonly Guid HeteroClass0FloorGuid= new Guid("fddc842b-8364-4edc-94cf-c17f60de1c80");
 
     // ---------------------------------------------------------------------------------------------
     // EXCLUSION LIST & GAME DETECTION HINTS
@@ -99,16 +99,6 @@ public partial class PowerCoreEngine : IDisposable {
         "potplayer", "potplayermini", "potplayermini64", "kodi", "plex", "plexmediaplayer"
     };
 
-    private static readonly string[] GAME_PATH_HINTS = new string[] {
-        @"steamapps\common\", "steamapps", "steamlibrary",
-        "xboxgames", "epic games", "riot games",
-        "ubisoft game launcher", "ubisoft",
-        @"gog galaxy\games\", "gog galaxy",
-        "battle.net", "origin games", "ea games",
-        @"windowsapps\", @"\games\",
-        @"binaries\win64", @"binaries\win32", "binaries/win64", "binaries/win32"
-    };
-
     // ---------------------------------------------------------------------------------------------
     // CONSTRUCTOR & REGISTRATION
     // ---------------------------------------------------------------------------------------------
@@ -129,7 +119,6 @@ public partial class PowerCoreEngine : IDisposable {
         try { _currentHubPid = Process.GetCurrentProcess().Id; } catch { _currentHubPid = 0; }
 
         _gameModeExitTimer = 0.0;
-        _zeroFpsCycleCount = 0;
 
         _isSuspended = false;
 

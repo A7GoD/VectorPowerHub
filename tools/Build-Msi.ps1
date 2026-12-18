@@ -3,7 +3,7 @@
 # Uses native WindowsInstaller COM automation and makecab.exe (Zero dependencies)
 # ==============================================================================
 param(
-    [string]$Version = "1.3.5",
+    [string]$Version = "1.3.6",
     [string]$OutputDir = "bin",
     [string]$ProductCode = $([Guid]::NewGuid().ToString("B").ToUpper()),
     [string]$UpgradeCode = "{2B94A9A0-394E-40DC-BE4F-E0DC47FB5412}"
@@ -181,7 +181,7 @@ s72`ti2`tS72`tS255`tI4
 CustomAction`tAction
 SetARPINSTALLLOCATION`t51`tARPINSTALLLOCATION`t[INSTALLDIR]`t
 CloseRunningApp`t98`tSystemFolder`ttaskkill.exe /f /im VectorPowerHub.exe`t
-CreateStartupTask`t98`tSystemFolder`tschtasks.exe /create /tn VectorPowerHub_Startup /tr "\"[INSTALLDIR]VectorPowerHub.exe\" /minimized" /sc onlogon /rl highest /f`t
+CreateStartupTask`t3090`tVectorPowerHub.exe`t/register-startup "[UserSID]"`t
 RemoveStartupTask`t98`tSystemFolder`tschtasks.exe /delete /tn VectorPowerHub_Startup /f`t
 "@
     Set-Content -Path (Join-Path $TempDir "CustomAction.idt") -Value $caIdt -Encoding ASCII
@@ -304,7 +304,6 @@ InstallInitialize`t`t1500
 CreateShortcuts`t`t4500
 PublishFeatures`t`t6300
 PublishProduct`t`t6400
-CreateStartupTask`tNOT REMOVE="ALL"`t6500
 InstallFinalize`t`t6600
 "@
     Set-Content -Path (Join-Path $TempDir "AdvtExecuteSequence.idt") -Value $advIdt -Encoding ASCII

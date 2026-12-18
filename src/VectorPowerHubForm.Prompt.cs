@@ -10,7 +10,7 @@ namespace VectorPowerHub {
             int result = defaultVal > 0 ? defaultVal : 215;
             using (Form dialog = new Form()) {
                 dialog.Text = "Platform Power Ceiling Setup";
-                dialog.ClientSize = new Size(460, 245);
+                dialog.ClientSize = new Size(460, 285);
                 dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dialog.StartPosition = FormStartPosition.CenterScreen;
                 dialog.MinimizeBox = false;
@@ -67,11 +67,22 @@ namespace VectorPowerHub {
                     if (PowerCoreEngine.Instance != null) PowerCoreEngine.Instance.AutoPowerCeiling = chkAutoDetect.Checked;
                 };
 
+                CheckBox chkEnforce = new CheckBox();
+                chkEnforce.Text = "Enforce ceiling: step gaming profile down while sustained over budget";
+                chkEnforce.Font = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+                chkEnforce.ForeColor = ColorTextWhite;
+                chkEnforce.BackColor = ColorBgMain;
+                chkEnforce.Location = new Point(24, 184);
+                chkEnforce.Size = new Size(415, 22);
+                chkEnforce.FlatStyle = FlatStyle.Flat;
+                chkEnforce.Cursor = Cursors.Hand;
+                chkEnforce.Checked = (PowerCoreEngine.Instance != null && PowerCoreEngine.Instance.EnforcePowerCeiling);
+
                 Button btnOk = new Button();
                 btnOk.Text = "Save Ceiling";
                 btnOk.DialogResult = DialogResult.OK;
                 btnOk.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-                btnOk.Location = new Point(245, 195);
+                btnOk.Location = new Point(245, 235);
                 btnOk.Size = new Size(100, 32);
                 btnOk.FlatStyle = FlatStyle.Flat;
                 btnOk.FlatAppearance.BorderColor = ColorAccentCyan;
@@ -83,7 +94,7 @@ namespace VectorPowerHub {
                 btnCancel.Text = "Cancel";
                 btnCancel.DialogResult = DialogResult.Cancel;
                 btnCancel.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
-                btnCancel.Location = new Point(355, 195);
+                btnCancel.Location = new Point(355, 235);
                 btnCancel.Size = new Size(85, 32);
                 btnCancel.FlatStyle = FlatStyle.Flat;
                 btnCancel.FlatAppearance.BorderColor = ColorBorder;
@@ -118,6 +129,7 @@ namespace VectorPowerHub {
                 dialog.Controls.Add(numCeiling);
                 dialog.Controls.Add(lblUnit);
                 dialog.Controls.Add(chkAutoDetect);
+                dialog.Controls.Add(chkEnforce);
                 dialog.Controls.Add(btnCalibrate);
                 dialog.Controls.Add(lblStatus);
                 dialog.Controls.Add(btnOk);
@@ -135,6 +147,7 @@ namespace VectorPowerHub {
                     result = (int)numCeiling.Value;
                     if (PowerCoreEngine.Instance != null) {
                         PowerCoreEngine.Instance.AutoPowerCeiling = chkAutoDetect.Checked;
+                        PowerCoreEngine.Instance.EnforcePowerCeiling = chkEnforce.Checked;
                     }
                 }
             }

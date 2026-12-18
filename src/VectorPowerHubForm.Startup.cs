@@ -14,44 +14,18 @@ using Microsoft.Win32;
 namespace VectorPowerHub {
     public partial class VectorPowerHubForm : Form {
         public static bool IsRunAtStartupEnabled() {
-            try {
-                ProcessStartInfo psi = new ProcessStartInfo("schtasks", "/query /tn \"VectorPowerHub_Startup\"");
-                psi.CreateNoWindow = true;
-                psi.UseShellExecute = false;
-                psi.RedirectStandardOutput = true;
-                using (Process p = Process.Start(psi)) {
-                    string outStr = p.StandardOutput.ReadToEnd();
-                    p.WaitForExit(1000);
-                    return outStr.Contains("VectorPowerHub_Startup");
-                }
-            } catch { }
-            return false;
-        }
-
-        public static void SetRunAtStartup(bool enable) {
-            try {
-                if (enable) {
-                    string exePath = Application.ExecutablePath;
-                    if (string.IsNullOrEmpty(exePath) || exePath.IndexOf("powershell", StringComparison.OrdinalIgnoreCase) >= 0 || !File.Exists(exePath)) {
-                        exePath = @"C:\Program Files\VectorPowerHub\VectorPowerHub.exe";
-                    }
-                    string args = string.Format("/create /tn \"VectorPowerHub_Startup\" /tr \"\\\"{0}\\\" /minimized\" /sc onlogon /rl highest /f", exePath);
-                    ProcessStartInfo psi = new ProcessStartInfo("schtasks", args);
-                    psi.CreateNoWindow = true;
-                    psi.UseShellExecute = false;
-                    Process.Start(psi).WaitForExit(2000);
-                } else {
-                    ProcessStartInfo psi = new ProcessStartInfo("schtasks", "/delete /tn \"VectorPowerHub_Startup\" /f");
-                    psi.CreateNoWindow = true;
-                    psi.UseShellExecute = false;
-                    Process.Start(psi).WaitForExit(2000);
-                }
-            } catch { }
+            return StartupTask.Enabled();
         }
 
         private void ToggleRunAtStartup() {
             bool newState = !IsRunAtStartupEnabled();
-            SetRunAtStartup(newState);
+            try {
+                StartupTask.Configure(newState, null);
+            } catch (Exception ex) {
+                UpdateStartupVisuals();
+                ShowNotificationBalloon("Startup setting failed", ex.Message);
+                return;
+            }
             UpdateStartupVisuals();
 
             if (newState) {
@@ -92,45 +66,28 @@ namespace VectorPowerHub {
             cardProfileGuaranteed.IsDesignatedIdleProfile = (currentSelectedDesktopProfile == "guaranteed");
             cardProfileBattery.IsDesignatedIdleProfile = (currentSelectedDesktopProfile == "battery");
 
-            cardProfileSnappy.IsGameMode = isGameOn;
-            cardProfileEfficiency.IsGameMode = isGameOn;
-            cardProfileCold.IsGameMode = isGameOn;
-            cardProfileGuaranteed.IsGameMode = isGameOn;
-            cardProfileBattery.IsGameMode = isGameOn;
-
-            cardProfileSnappy.AutoSwitchEnabled = isAutoProfileSwitchingEnabled;
-            cardProfileEfficiency.AutoSwitchEnabled = isAutoProfileSwitchingEnabled;
-            cardProfileCold.AutoSwitchEnabled = isAutoProfileSwitchingEnabled;
-            cardProfileGuaranteed.AutoSwitchEnabled = isAutoProfileSwitchingEnabled;
-            cardProfileBattery.AutoSwitchEnabled = isAutoProfileSwitchingEnabled;
-
-            cardProfileSnappy.Invalidate();
-            cardProfileEfficiency.Invalidate();
-            cardProfileCold.Invalidate();
-            cardProfileGuaranteed.Invalidate();
-            cardProfileBattery.Invalidate();
+            foreach (ProfileCard row in panelProfilesView.Controls) row.RefreshSelection();
 
             if (lblProfileBadge != null) {
                 string activeId = (currentSnapshot != null && !string.IsNullOrEmpty(currentSnapshot.ActiveProfile))
                     ? currentSnapshot.ActiveProfile.ToLowerInvariant()
                     : currentSelectedProfile.ToLowerInvariant();
 
-                if (isGameOn) {
-                    string gameName = (activeId == "clamped") ? "EFFICIENCY" : (activeId == "cold" ? "COLD & QUIET" : (activeId == "guaranteed" ? "EFF GUARANTEED" : (activeId == "battery" ? "ECO BATTERY" : (activeId == "custom" ? "CUSTOM" : "SNAPPY"))));
-                    lblProfileBadge.Text = string.Format("LIVE: {0} (GAME ON)", gameName);
-                    lblProfileBadge.ForeColor = ColorAccentGreen;
-                    lblProfileBadge.BackColor = Color.FromArgb(12, 38, 24);
-                } else if (isAutoProfileSwitchingEnabled) {
-                    string standbyName = (activeId == "powersaver" || activeId == "silent") ? "SILENT ECO" : (activeId == "battery" ? "ECO BATTERY" : (activeId == "cold" ? "COLD" : (activeId == "guaranteed" ? "EFF GUARANTEED" : (activeId == "custom" ? "CUSTOM" : "BALANCED"))));
-                    lblProfileBadge.Text = string.Format("LIVE: {0} (STANDBY)", standbyName);
-                    lblProfileBadge.ForeColor = ColorAccentCyan;
-                    lblProfileBadge.BackColor = Color.FromArgb(16, 28, 40);
-                } else {
-                    lblProfileBadge.Text = string.Format("MANUAL LOCK: {0}", activeId.ToUpper());
-                    lblProfileBadge.ForeColor = ColorAccentGold;
-                    lblProfileBadge.BackColor = Color.FromArgb(40, 32, 12);
+                string mode = !isAutoProfileSwitchingEnabled ? "Manual" : isGameOn ? "Gaming" : "Idle";
+                switch (activeId) {
+                    case "snappy": activeId = "Snappy-Pacing"; break;
+                    case "desktop": activeId = "Balanced"; break;
+                    case "clamped": activeId = "Sweet-Spot Efficiency"; break;
+                    case "cold": activeId = "Cold & Quiet"; break;
+                    case "guaranteed": activeId = "Efficient Guaranteed"; break;
+                    case "powersaver": case "silent": activeId = "Power saver"; break;
+                    case "battery": activeId = "Eco Battery"; break;
+                    case "custom": activeId = "Custom"; break;
                 }
-                lblProfileBadge.Location = new Point(this.ClientSize.Width - 158 - lblProfileBadge.Width, 11);
+                lblProfileBadge.Text = mode + "    \u00b7    " + activeId;
+                lblProfileBadge.UseMnemonic = false;
+                lblProfileBadge.ForeColor = !isAutoProfileSwitchingEnabled ? ColorAccentGold : ColorAccentGreen;
+                lblProfileBadge.BackColor = ColorCardBg;
             }
 
             if (trayMenuSnappy != null) trayMenuSnappy.Checked = (currentSelectedGamingProfile == "snappy");

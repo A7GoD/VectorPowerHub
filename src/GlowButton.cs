@@ -20,7 +20,11 @@ namespace VectorPowerHub {
         private bool isHovered = false;
         private float hoverProgress = 0f;
         
-        public bool IsPulsing { get; set; }
+        private bool pulsing;
+        public bool IsPulsing {
+            get { return pulsing; }
+            set { pulsing = value; if (Visible) animTimer.Start(); }
+        }
         private float pulseProgress = 0f;
         private bool pulseDir = true;
         
@@ -34,15 +38,21 @@ namespace VectorPowerHub {
             this.BorderColor = VectorPowerHubForm.ColorBorder;
             this.TextColor = VectorPowerHubForm.ColorTextWhite;
             this.Cursor = Cursors.Hand;
-            this.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            this.Font = HubFont.Text(-1, true);
 
             animTimer = new System.Windows.Forms.Timer();
             animTimer.Interval = 16; // ~60fps
             animTimer.Tick += AnimTimer_Tick;
-            animTimer.Start();
-
-            this.MouseEnter += (s, e) => { isHovered = true; };
-            this.MouseLeave += (s, e) => { isHovered = false; };
+            this.MouseEnter += (s, e) => { isHovered = true; animTimer.Start(); };
+            this.MouseLeave += (s, e) => { isHovered = false; animTimer.Start(); };
+            this.VisibleChanged += (s, e) => {
+                if (Visible && pulsing) animTimer.Start();
+                if (!Visible) {
+                    animTimer.Stop();
+                    isHovered = false;
+                    hoverProgress = pulseProgress = 0;
+                }
+            };
         }
         
         protected override void Dispose(bool disposing) {
@@ -69,6 +79,7 @@ namespace VectorPowerHub {
             }
 
             if (needsPaint) this.Invalidate();
+            else animTimer.Stop();
         }
 
         protected override void OnPaintBackground(PaintEventArgs pevent) { }
@@ -110,11 +121,11 @@ namespace VectorPowerHub {
                 using (Pen p = new Pen(border, 1.2f)) g.DrawPath(p, path);
             }
 
-            StringFormat sf = new StringFormat() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap };
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            using (Brush b = new SolidBrush(textC)) {
-                g.DrawString(this.Text, this.Font, b, rect, sf);
-            }
+            TextRenderer.DrawText(g, Text, Font, rect, textC, TextFormatFlags.HorizontalCenter |
+                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
+                TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            if (Focused && ShowFocusCues)
+                ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(rect, -4, -4), textC, fill);
         }
     }
 }

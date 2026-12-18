@@ -72,7 +72,9 @@ namespace VectorPowerHub {
                 int chosen = ShowPowerCeilingPrompt(cur);
                 if (chosen > 0) {
                     PowerCoreEngine.Instance.PlatformPowerCeilingW = chosen;
-                    if (cardPlatformPower != null) cardPlatformPower.Invalidate();
+                    var engine = PowerCoreEngine.Instance;
+                    telemetry.UpdateData(currentSnapshot, engine.Topology, chosen,
+                        engine.EnforcePowerCeiling && !engine.AutoPowerCeiling);
                 }
             });
 
@@ -82,7 +84,7 @@ namespace VectorPowerHub {
             trayMenu.MenuItems.Add(new MenuItem("-"));
 
             trayMenuStartup = new MenuItem("⚡ Start with Windows (Run at Startup)", (s, e) => ToggleRunAtStartup());
-            trayMenuStartup.Checked = IsRunAtStartupEnabled();
+            trayMenuStartup.Checked = chkRunAtStartup.Checked;
             trayMenu.MenuItems.Add(trayMenuStartup);
             trayMenu.MenuItems.Add(new MenuItem("-"));
 

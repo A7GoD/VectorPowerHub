@@ -93,7 +93,7 @@ public partial class PowerCoreEngine : IDisposable {
                             }
 
                             topology.TotalCores = coreCount;
-                            ApplyHardwareDictionary(topology);
+                            if (effKeys.Count == 2 && effKeys[1] == 0) ApplyHardwareDictionary(topology);
                             this.Topology = topology;
                             success = true;
                         }
@@ -119,7 +119,6 @@ public partial class PowerCoreEngine : IDisposable {
             }
             fallbackTopology.Clusters.Add(cluster);
             fallbackTopology.TotalCores = fallbackCount;
-            ApplyHardwareDictionary(fallbackTopology);
             this.Topology = fallbackTopology;
         }
     }
@@ -176,7 +175,7 @@ public partial class PowerCoreEngine : IDisposable {
                 }
             }
 
-            if (pArch == "Unknown") return;
+            if (pArch == "Unknown" || eArch == "N/A") return;
 
             for (int i = 0; i < topology.Clusters.Count; i++) {
                 CpuCluster cluster = topology.Clusters[i];

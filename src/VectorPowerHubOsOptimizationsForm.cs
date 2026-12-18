@@ -32,8 +32,7 @@ namespace VectorPowerHub {
             chkWifiEee.Checked = c.WifiEee;
             chkWifiPacketCoal.Checked = c.WifiPacketCoalescing;
             
-            chkPreventUsbLag.Checked = c.PreventUsbWakeLag;
-            chkUsbSelSuspend.Checked = c.UsbSelectiveSuspendBattery;
+            chkUsbSuspend.Checked = c.UsbSelectiveSuspend;
             
             if (c.AudioIdleTimeout == 0) comboAudioTimeout.SelectedIndex = 0;
             else if (c.AudioIdleTimeout == 5) comboAudioTimeout.SelectedIndex = 1;
@@ -43,13 +42,12 @@ namespace VectorPowerHub {
             
             comboAspm.SelectedIndex = c.PcieAspm;
             
-            if (c.NvmeSleepTimeout == 10) comboNvmeSleep.SelectedIndex = 0;
-            else if (c.NvmeSleepTimeout == 50) comboNvmeSleep.SelectedIndex = 1;
-            else if (c.NvmeSleepTimeout == 100) comboNvmeSleep.SelectedIndex = 2;
-            else if (c.NvmeSleepTimeout == 1000) comboNvmeSleep.SelectedIndex = 3;
-            else comboNvmeSleep.SelectedIndex = 1;
+            if (c.DiskSleepTimeout == 30) comboDiskSleep.SelectedIndex = 0;
+            else if (c.DiskSleepTimeout == 60) comboDiskSleep.SelectedIndex = 1;
+            else if (c.DiskSleepTimeout == 300) comboDiskSleep.SelectedIndex = 2;
+            else comboDiskSleep.SelectedIndex = 3;
+            chkNvmeNoppme.Checked = c.NvmeNoppme;
 
-            numDiskAhci.Value = (decimal)c.DiskAhciLinkPowerManagement;
             numProcAutoActivity.Value = (decimal)c.ProcAutoActivityWindow;
             numCoreParking.Value = (decimal)c.CoreParkingThreshold;
             numProcPerfInc.Value = (decimal)c.ProcPerfIncreaseThreshold;
@@ -57,7 +55,6 @@ namespace VectorPowerHub {
             numCoreParkingIncTime.Value = (decimal)c.CoreParkingIncreaseTime;
             numCoreParkingDec.Value = (decimal)c.CoreParkingDecreasePolicy;
             numAutoHwp.Value = (decimal)c.AutonomousHwp;
-            numGpuPref.Value = (decimal)c.GpuPreferencePolicy;
             numIntelGraphics.Value = (decimal)c.IntelGraphicsPowerPlan;
             numHibernate.Value = (decimal)c.HibernateAfterSleep;
 
@@ -71,8 +68,7 @@ namespace VectorPowerHub {
             c.WifiEee = chkWifiEee.Checked;
             c.WifiPacketCoalescing = chkWifiPacketCoal.Checked;
             
-            c.PreventUsbWakeLag = chkPreventUsbLag.Checked;
-            c.UsbSelectiveSuspendBattery = chkUsbSelSuspend.Checked;
+            c.UsbSelectiveSuspend = chkUsbSuspend.Checked;
             
             if (comboAudioTimeout.SelectedIndex == 0) c.AudioIdleTimeout = 0;
             else if (comboAudioTimeout.SelectedIndex == 1) c.AudioIdleTimeout = 5;
@@ -81,12 +77,12 @@ namespace VectorPowerHub {
             
             c.PcieAspm = comboAspm.SelectedIndex;
             
-            if (comboNvmeSleep.SelectedIndex == 0) c.NvmeSleepTimeout = 10;
-            else if (comboNvmeSleep.SelectedIndex == 1) c.NvmeSleepTimeout = 50;
-            else if (comboNvmeSleep.SelectedIndex == 2) c.NvmeSleepTimeout = 100;
-            else if (comboNvmeSleep.SelectedIndex == 3) c.NvmeSleepTimeout = 1000;
+            if (comboDiskSleep.SelectedIndex == 0) c.DiskSleepTimeout = 30;
+            else if (comboDiskSleep.SelectedIndex == 1) c.DiskSleepTimeout = 60;
+            else if (comboDiskSleep.SelectedIndex == 2) c.DiskSleepTimeout = 300;
+            else c.DiskSleepTimeout = 0;
+            c.NvmeNoppme = chkNvmeNoppme.Checked;
 
-            c.DiskAhciLinkPowerManagement = (int)numDiskAhci.Value;
             c.ProcAutoActivityWindow = (int)numProcAutoActivity.Value;
             c.CoreParkingThreshold = (int)numCoreParking.Value;
             c.ProcPerfIncreaseThreshold = (int)numProcPerfInc.Value;
@@ -94,7 +90,6 @@ namespace VectorPowerHub {
             c.CoreParkingIncreaseTime = (int)numCoreParkingIncTime.Value;
             c.CoreParkingDecreasePolicy = (int)numCoreParkingDec.Value;
             c.AutonomousHwp = (int)numAutoHwp.Value;
-            c.GpuPreferencePolicy = (int)numGpuPref.Value;
             c.IntelGraphicsPowerPlan = (int)numIntelGraphics.Value;
             c.HibernateAfterSleep = (int)numHibernate.Value;
 

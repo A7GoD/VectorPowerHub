@@ -41,18 +41,22 @@ public partial class PowerCoreEngine : IDisposable {
     public string DesktopOverride = "";
     public string BatteryOverride = "";
 
+    // Single source of truth for the advertised Sweet-Spot (clamped) ceilings.
+    // The engine, the hardware tuner and the benchmark suite all read these values.
+    public const int ClampedPCoreMhz = 4900;
+    public const int ClampedECoreMhz = 2800;
+
     public void ResetProfileOverrides() {
         SnappyOverride = "";
         ClampedOverride = "";
         ColdOverride = "";
         GuaranteedOverride = "";
         DesktopOverride = "";
+        BatteryOverride = "";
         SaveUserSettings();
     }
 
     private void ApplyProfileInternal(string profileId) {
-        int maxClock = 5200; 
-
         // Helper to parse overrides
         Func<string, int[], bool> parseOverride = (ovr, defaults) => {
             if (string.IsNullOrEmpty(ovr)) return false;
@@ -77,7 +81,7 @@ public partial class PowerCoreEngine : IDisposable {
                 ApplySettingsInternal("snappy", vals[0], vals[1], vals[2], vals[3], vals[4]);
                 break;
             case "clamped":
-                vals = new int[] { (int)(maxClock * 0.85), (int)(maxClock * 0.70), 4, 25, 0 };
+                vals = new int[] { ClampedPCoreMhz, ClampedECoreMhz, 4, 25, 0 };
                 parseOverride(ClampedOverride, vals);
                 ApplySettingsInternal("clamped", vals[0], vals[1], vals[2], vals[3], vals[4]);
                 break;
@@ -165,31 +169,8 @@ public partial class PowerCoreEngine : IDisposable {
         ApplyGpuClockLimit(gpuClockMhz);
     }
 
-    private void ApplyGpuClockLimit(int gpuClockMhz) {
-        ThreadPool.QueueUserWorkItem(delegate(object state) {
-            try {
-                ProcessStartInfo psi = new ProcessStartInfo();
-                psi.FileName = "nvidia-smi.exe";
-                if (gpuClockMhz > 0) {
-                    psi.Arguments = string.Format("-lgc 300,{0}", gpuClockMhz);
-                } else {
-                    psi.Arguments = "-rgc";
-                }
-                psi.CreateNoWindow = true;
-                psi.UseShellExecute = false;
-                psi.WindowStyle = ProcessWindowStyle.Hidden;
-
-                using (Process p = Process.Start(psi)) {
-                    if (p != null) {
-                        p.WaitForExit(2000);
-                    }
-                }
-            } catch { }
-        });
-    }
-
     // ---------------------------------------------------------------------------------------------
 
-}
+}
 
 

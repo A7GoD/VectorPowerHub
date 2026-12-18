@@ -48,18 +48,8 @@ namespace VectorPowerHub {
             }
 
             // 2. Fallback Standalone Telemetry Sampling
-            try {
-                string fpsFile = @"C:\Users\a7god\game_fps.txt";
-                if (File.Exists(fpsFile)) {
-                    string txt = File.ReadAllText(fpsFile).Trim();
-                    double fVal;
-                    if (double.TryParse(txt, out fVal)) {
-                        snapshot.Fps = fVal;
-                        snapshot.IsGameMode = (fVal > 0.1);
-                    }
-                }
-            } catch { }
-
+            // No frame-rate source exists in standalone mode: FPS stays 0.0 ("not captured").
+            // Nothing is estimated from GPU load, and the dGPU is never polled while idle.
             if (pdhQuery != IntPtr.Zero) {
                 try {
                     PdhCollectQueryData(pdhQuery);
@@ -76,35 +66,14 @@ namespace VectorPowerHub {
                 } catch { }
             }
 
-            // D3cold Safe Rule: Only query if game rendering
-            if (snapshot.IsGameMode) {
-                try {
-                    ProcessStartInfo psi = new ProcessStartInfo("nvidia-smi", "--query-gpu=power.draw,temperature.gpu,clocks.current.graphics,utilization.gpu --format=csv,noheader,nounits");
-                    psi.CreateNoWindow = true;
-                    psi.UseShellExecute = false;
-                    psi.RedirectStandardOutput = true;
-                    using (Process p = Process.Start(psi)) {
-                        if (p != null) {
-                            string line = p.StandardOutput.ReadToEnd();
-                            p.WaitForExit(500);
-                            string[] parts = line.Trim().Split(',');
-                            if (parts.Length >= 4) {
-                                double.TryParse(parts[0].Trim(), out snapshot.GpuPowerW);
-                                int.TryParse(parts[1].Trim(), out snapshot.GpuTempC);
-                                int.TryParse(parts[2].Trim(), out snapshot.GpuClockMhz);
-                                int.TryParse(parts[3].Trim(), out snapshot.GpuUtilPct);
-                                snapshot.GpuStatus = "Active Rendering (D0) • Full 100% Dynamic Headroom";
-                            }
-                        }
-                    }
-                } catch { }
-            } else {
-                snapshot.GpuPowerW = 0.0;
-                snapshot.GpuClockMhz = 0;
-                snapshot.GpuTempC = 0;
-                snapshot.GpuUtilPct = 0;
-                snapshot.GpuStatus = "D3cold Sleeping (0.0W) • PCIe Link Off";
-            }
+            // D3cold Safe Rule: without an engine-side game detector there is no rendering
+            // proof, so report the dGPU as asleep instead of waking it with nvidia-smi.
+            snapshot.IsGameMode = false;
+            snapshot.GpuPowerW = 0.0;
+            snapshot.GpuClockMhz = 0;
+            snapshot.GpuTempC = 0;
+            snapshot.GpuUtilPct = 0;
+            snapshot.GpuStatus = "D3cold Sleeping (0.0W) • PCIe Link Off";
 
             return snapshot;
         }

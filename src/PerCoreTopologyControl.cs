@@ -1,114 +1,85 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using System.IO;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace VectorPowerHub {
     public partial class PerCoreTopologyControl : Control {
         private CpuTopology topology;
-        private double pkgPowerW = 0.0;
+        private double pkgPowerW;
+        private const int Pad = 10, Header = 29, MinCardHeight = 60, Gap = 6;
+        internal TelemetryHistory History { get; set; }
 
         public PerCoreTopologyControl() {
-            this.DoubleBuffered = true;
-            this.SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            this.BackColor = Color.FromArgb(18, 19, 24); // Force dark slate — prevents white flash
-            if (PowerCoreEngine.Instance != null) {
-                this.topology = PowerCoreEngine.Instance.Topology;
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Color.FromArgb(18, 19, 24);
+            ResizeRedraw = true;
+        }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        public void SetCoreData(CpuTopology value, double power) {
+            topology = value; pkgPowerW = power; Invalidate();
+        }
+        private int Columns(int width, int count) {
+            int max = Math.Max(1, (width - Pad * 2 + Gap) / 124);
+            int rows = (count + max - 1) / max;
+            return (count + rows - 1) / rows;
+        }
+        public int ContentHeight(int width) {
+            CpuTopology t = topology;
+            int height = 62;
+            if (t == null || t.Clusters == null) return height;
+            for (int i = 0; i < t.Clusters.Count; i++) {
+                CpuCluster c = t.Clusters[i];
+                if (c == null || c.Cores == null || c.Cores.Count == 0) continue;
+                int cols = Columns(width, c.Cores.Count);
+                height += Header + ((c.Cores.Count + cols - 1) / cols) * (MinCardHeight + Gap) + 8;
             }
+            return height;
         }
-
-        protected override void OnPaintBackground(PaintEventArgs pevent) {
-            // Suppress default background erase
-        }
-
-        public void SetCoreData(CpuTopology topology, double pkgPowerW) {
-            this.topology = topology;
-            this.pkgPowerW = pkgPowerW;
-            this.Invalidate();
-        }
-
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-
-            int w = this.Width;
-            int h = this.Height;
-            if (w <= 0 || h <= 0) return;
-
-            // Fill entire control surface with dark slate — prevents default white system Control background bleed-through
-            using (Brush bgFill = new SolidBrush(Color.FromArgb(18, 19, 24))) {
-                g.FillRectangle(bgFill, 0, 0, w, h);
-            }
-
-            CpuTopology topo = this.topology;
-            if (topo == null && PowerCoreEngine.Instance != null) {
-                topo = PowerCoreEngine.Instance.Topology;
-            }
-
-            // 1. Top Summary Strip (H = 48)
-            int sumH = 48;
-            DrawSummaryStrip(g, topo, w, sumH);
-
-            if (topo == null || topo.Clusters == null || topo.Clusters.Count == 0) return;
-
-            int curY = sumH + 8;
-            for (int c = 0; c < topo.Clusters.Count; c++) {
-                CpuCluster cluster = topo.Clusters[c];
+            g.Clear(BackColor);
+            CpuTopology t = topology;
+            DrawSummary(g, t, Width);
+            if (t == null || t.Clusters == null) return;
+            int rows = 0;
+            foreach (var cluster in t.Clusters) {
                 if (cluster == null || cluster.Cores == null || cluster.Cores.Count == 0) continue;
-
-                int count = cluster.Cores.Count;
-                bool isPCore = (cluster.EfficiencyClass > 0);
-                Color titleColor = isPCore ? VectorPowerHubForm.ColorAccentCyan : VectorPowerHubForm.ColorAccentGold;
-
-                int firstId = cluster.Cores[0].Id;
-                int lastId = cluster.Cores[count - 1].Id;
-                string rangeStr = isPCore
-                    ? (count == 1 ? string.Format("P{0}", firstId) : string.Format("P{0} – P{1}", firstId, lastId))
-                    : (count == 1 ? string.Format("E{0:00}", firstId) : string.Format("E{0:00} – E{1:00}", firstId, lastId));
-
-                string title = string.Format("{0} — {1} CORES ({2} • UP TO {3:0.0} GHz PEAK)",
-                    cluster.Name.ToUpper(), count, rangeStr, isPCore ? 5.5 : 4.0);
-
-                using (Font fSec = new Font("Segoe UI", 9.5f, FontStyle.Bold))
-                using (Brush bTitle = new SolidBrush(titleColor)) {
-                    g.DrawString(title, fSec, bTitle, 4, curY);
+                int columns = Columns(Width, cluster.Cores.Count);
+                rows += (cluster.Cores.Count + columns - 1) / columns;
+            }
+            int cardHeight = MinCardHeight + Math.Max(0, Height - ContentHeight(Width)) / Math.Max(1, rows);
+            int y = 66;
+            for (int i = 0; i < t.Clusters.Count; i++) {
+                CpuCluster c = t.Clusters[i];
+                if (c == null || c.Cores == null || c.Cores.Count == 0) continue;
+                Color accent = t.Clusters.Count == 1 ? Color.FromArgb(165, 170, 184) :
+                    (i == 0 ? VectorPowerHubForm.ColorAccentCyan : VectorPowerHubForm.ColorAccentGold);
+                int awake = 0;
+                double load = 0;
+                foreach (var core in c.Cores) {
+                    if (core.IsParked) continue;
+                    awake++;
+                    load += core.CurrentUtil;
                 }
-
-                int cardsTop = curY + 20;
-                int cols = (count < 8 && count > 0) ? count : ((count == 12) ? 6 : 8);
-                int gap = 6;
-                int numGroupGaps = (!isPCore && cols >= 8) ? (cols / 4 - 1) : 0;
-                int groupGapWidth = 12;
-                int cardW = (w - (cols - 1) * gap - (numGroupGaps * groupGapWidth)) / cols;
-                if (cardW <= 0) cardW = 1;
-                int cardH = isPCore ? 48 : 44;
-
-                for (int k = 0; k < count; k++) {
-                    CpuCore core = cluster.Cores[k];
-                    int col = k % cols;
-                    int row = k / cols;
-                    int addedGroupGaps = (!isPCore && cols >= 8) ? (col / 4) : 0;
-                    int cx = col * (cardW + gap) + (addedGroupGaps * groupGapWidth);
-                    int cy = cardsTop + row * (cardH + gap);
-
-                    string coreLabel = isPCore
-                        ? string.Format("P-Core {0}", core.Id)
-                        : string.Format("E{0:00}", core.Id);
-
-                    DrawCoreCard(g, cx, cy, cardW, cardH, coreLabel, cluster.Name, core.CurrentGhz, core.CurrentUtil, isPCore, core.IsParked);
+                using (Font f = HubFont.Text(0, true))
+                using (Brush b = new SolidBrush(accent)) {
+                    g.DrawString((c.Name ?? "CPU Cluster") + "  ·  " + c.Cores.Count + " cores", f, b, Pad, y);
+                    string detail = string.Format("{0} unparked    ·    {1:0}% load", awake, load / c.Cores.Count);
+                    if (cardHeight >= 94 && Width > 850) detail += "    ·    60 s history";
+                    g.DrawString(detail, f, Brushes.LightGray, Width - Pad - g.MeasureString(detail, f).Width, y);
                 }
-
-                int rows = (count + cols - 1) / cols;
-                curY = cardsTop + rows * cardH + (rows - 1) * gap + 10;
+                y += Header;
+                int cols = Columns(Width, c.Cores.Count);
+                int cardW = Math.Max(1, (Width - Pad * 2 - (cols - 1) * Gap) / cols);
+                for (int k = 0; k < c.Cores.Count; k++)
+                    DrawCore(g, Pad + (k % cols) * (cardW + Gap), y + (k / cols) * (cardHeight + Gap),
+                        cardW, cardHeight, c.Cores[k], accent);
+                y += ((c.Cores.Count + cols - 1) / cols) * (cardHeight + Gap) + 8;
             }
         }
     }

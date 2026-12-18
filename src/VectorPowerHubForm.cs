@@ -21,8 +21,8 @@ namespace VectorPowerHub {
 
         // System Specs
         public static string sysModel = "PC System";
-        public static string sysCpu = "Intel Processor";
-        public static string sysGpu = "NVIDIA GPU";
+        public static string sysCpu = "CPU";
+        public static string sysGpu = "GPU";
 
         // System Tray
         private NotifyIcon trayIcon;
@@ -40,22 +40,9 @@ namespace VectorPowerHub {
         private Thread wakeListenerThread;
         private volatile bool isDisposingOrClosed;
 
-        // Custom UI Components - Title Bar
-        private Panel panelTitle;
-        private Label lblTitle;
+        private TelemetryPanel telemetry;
         private Label lblSubtitle;
         private Label lblProfileBadge;
-        private Button btnTrayMin;
-        private Button btnMin;
-        private Button btnMax;
-        private Button btnClose;
-        private Button btnTrends;
-
-        // HUD Cards (Self-Painting Controls - Monospace Consolas figures)
-        private FpsHeroCard cardFps;
-        private PlatformPowerCard cardPlatformPower;
-        private CpuTelemetryCard cardCpu;
-        private GpuTelemetryCard cardGpu;
 
         // Tab Navigation Strip
         private Panel panelTabStrip;

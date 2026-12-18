@@ -50,10 +50,6 @@ public partial class PowerCoreEngine : IDisposable {
         // Restore unconstrained desktop profile on stop
         ApplyProfileInternal("desktop");
         ApplyGpuClockLimit(0);
-
-        try {
-            File.WriteAllText(FpsFilePath, "0.0");
-        } catch { }
     }
 
     public void Dispose() {
@@ -84,6 +80,10 @@ public partial class PowerCoreEngine : IDisposable {
     }
 
     private void HandleSystemSuspend() {
+        // Release the GPU clock cap synchronously first: queued thread-pool work may never run
+        // once the system is suspended, which would leave the dGPU locked awake in standby.
+        ApplyGpuClockLimitSync(0);
+
         lock (_syncLock) {
             _isSuspended = true;
 
@@ -102,25 +102,6 @@ public partial class PowerCoreEngine : IDisposable {
             UnhookForeground();
         ShutdownNvml();
         }
-
-        // Revert GPU clocks (nvidia-smi -rgc) synchronously so GPU enters D3cold immediately
-        try {
-            ProcessStartInfo psi = new ProcessStartInfo();
-            psi.FileName = "nvidia-smi.exe";
-            psi.Arguments = "-rgc";
-            psi.CreateNoWindow = true;
-            psi.UseShellExecute = false;
-            psi.WindowStyle = ProcessWindowStyle.Hidden;
-            using (Process p = Process.Start(psi)) {
-                if (p != null) {
-                    p.WaitForExit(1000);
-                }
-            }
-        } catch { }
-
-        try {
-            File.WriteAllText(FpsFilePath, "0.0");
-        } catch { }
     }
 
     private void HandleSystemResume() {

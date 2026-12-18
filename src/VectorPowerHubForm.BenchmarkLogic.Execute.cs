@@ -70,11 +70,9 @@ namespace VectorPowerHub {
                     double cpuW = snap.CpuPowerW;
                     double gpuW = snap.GpuPowerW;
 
-                    double effectiveFps = (fps > 0.0) ? fps : 0.0;
-                    if (effectiveFps <= 0.0 && (snap.GpuPowerW >= 35.0 || snap.IsGameMode)) {
-                        effectiveFps = Math.Round((snap.IsNvidiaDisplayAttached ? 179.0 : 240.0) * (snap.GpuUtilPct / 100.0), 1);
-                        if (effectiveFps < 30.0 && snap.GpuPowerW >= 40.0) effectiveFps = 60.0;
-                    }
+                    // Real frame rate only. A missing FPS stays 0.0 ("not captured") and is
+                    // never estimated from GPU utilization or power draw.
+                    double effectiveFps = fps;
 
                     fpsSamples.Add(effectiveFps);
                     cpuSamples.Add(cpuW);
@@ -92,7 +90,7 @@ namespace VectorPowerHub {
                             }
                         }
 
-                        if (!isOutlier && effectiveFps < 20.0 && snap.GpuUtilPct < 15) {
+                        if (!isOutlier && effectiveFps > 0.0 && effectiveFps < 20.0 && snap.GpuUtilPct < 15) {
                             isOutlier = true;
                             reason = "Loading Screen Freeze";
                         }
@@ -115,8 +113,7 @@ namespace VectorPowerHub {
                             sampleStatus = string.Format("Testing {0} | Iter {1}/{2} — ⚠️ No 3D workload / FPS detected | CPU: {3:0.0}W | GPU: {4:0.0}W", pName, s, iterationsPerProfile, cpuW, gpuW);
                         }
                     } else {
-                        string fpsPacingTag = (fps <= 0.0) ? " (HW Paced)" : "";
-                        sampleStatus = string.Format("Testing {0} | Iteration {1}/{2} — FPS: {3:0.0}{4} | CPU: {5:0.0}W | GPU: {6:0.0}W", pName, s, iterationsPerProfile, effectiveFps, fpsPacingTag, cpuW, gpuW);
+                        sampleStatus = string.Format("Testing {0} | Iteration {1}/{2} — FPS: {3:0.0} | CPU: {4:0.0}W | GPU: {5:0.0}W", pName, s, iterationsPerProfile, effectiveFps, cpuW, gpuW);
                     }
 
                     bool sampleOutlier = isOutlier;
@@ -133,9 +130,7 @@ namespace VectorPowerHub {
                             lblOutlierAlertPill.ForeColor = ColorAccentGold;
                             lblOutlierAlertPill.BackColor = Color.FromArgb(40, 30, 12);
                         } else {
-                            lblOutlierAlertPill.Text = (fps <= 0.0)
-                                ? "⚡ AC LINE STABLE • HARDWARE PACING ACTIVE (EAC/VULKAN)"
-                                : "⚡ AC LINE STABLE • HARDWARE PACING NOMINAL";
+                            lblOutlierAlertPill.Text = "⚡ AC LINE STABLE • POWER TELEMETRY NOMINAL";
                             lblOutlierAlertPill.ForeColor = ColorAccentGreen;
                             lblOutlierAlertPill.BackColor = Color.FromArgb(10, 32, 22);
                         }

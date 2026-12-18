@@ -72,14 +72,15 @@ namespace VectorPowerHub {
         }
 
         private void UpdateAutoSwitchVisuals() {
+            gamingHeading.Text = isAutoProfileSwitchingEnabled ? "Gaming" : "Apply";
             if (btnToggleAutoSwitch != null) {
                 if (isAutoProfileSwitchingEnabled) {
-                    btnToggleAutoSwitch.Text = "⚡ AUTO-SYNC: ON";
+                    btnToggleAutoSwitch.Text = "Auto-switch: On";
                     btnToggleAutoSwitch.ButtonColor = Color.FromArgb(14, 38, 26);
                     btnToggleAutoSwitch.BorderColor = ColorAccentGreen;
                     btnToggleAutoSwitch.TextColor = ColorAccentGreen;
                 } else {
-                    btnToggleAutoSwitch.Text = "⏸ AUTO-SYNC: OFF";
+                    btnToggleAutoSwitch.Text = "Auto-switch: Off";
                     btnToggleAutoSwitch.ButtonColor = Color.FromArgb(32, 28, 16);
                     btnToggleAutoSwitch.BorderColor = ColorAccentGold;
                     btnToggleAutoSwitch.TextColor = ColorAccentGold;
@@ -96,14 +97,12 @@ namespace VectorPowerHub {
             if (trayMenuDesktopBattery != null) trayMenuDesktopBattery.Checked = (currentSelectedDesktopProfile == "battery");
 
             if (lblFooterStatus != null) {
-    bool onBattery = (SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline);
-    string autoText = isAutoProfileSwitchingEnabled ? "Auto-Profiles: Active (Game Sync)" : "Auto-Profiles: Off (Manual Lock)";
-    string warn = onBattery ? " | [WARNING] Background Polling Active on Battery (15W+ draw)!" : "";
-    lblFooterStatus.Text = "v1.3.5 | Passive Game Detection Active | " + autoText + " | D3cold Safe Architecture" + warn;
-    lblFooterStatus.ForeColor = onBattery ? Color.Orange : ColorTextDim;
-}
-
-            UpdateStartupVisuals();
+                var source = SystemInformation.PowerStatus.PowerLineStatus;
+                string power = source == PowerLineStatus.Offline ? "Battery" :
+                    source == PowerLineStatus.Online ? "Plugged in" : "Power source unknown";
+                lblFooterStatus.Text = power + (isAutoProfileSwitchingEnabled
+                    ? "    \u00b7    Auto-switch on" : "    \u00b7    Manual profile");
+            }
         }
 
         private const string RunRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

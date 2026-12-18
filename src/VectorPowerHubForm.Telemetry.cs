@@ -66,35 +66,31 @@ namespace VectorPowerHub {
                     _platformPowerHistory.Clear();
                 }
 
-                // 1. Update FPS Card
-                cardFps.UpdateTelemetry(snap.Fps, snap.IsGameMode, snap.ActiveGameName, snap.ActiveGamePid);
-
-                // 2. Update Total Platform Draw Card
-                cardPlatformPower.UpdateTelemetry(snap.CpuPowerW, snap.GpuPowerW, snap.TotalPlatformPowerW);
-
-                // 3. Update CPU Card
-                cardCpu.UpdateTelemetry(snap.CpuPowerW, snap.PCoreGhz, snap.ECoreGhz);
-
-                // 4. Update GPU Card
-                cardGpu.UpdateTelemetry(snap.GpuPowerW, snap.GpuClockMhz, snap.GpuTempC, snap.GpuUtilPct, snap.IsGameMode, snap.IsNvidiaDisplayAttached, snap.NvidiaMonitorName, snap.GpuStatus);
+                var engine = PowerCoreEngine.Instance;
+                history.Record(snap, engine.Topology);
+                telemetry.UpdateData(snap, engine.Topology, engine.PlatformPowerCeilingW,
+                    engine.EnforcePowerCeiling && !engine.AutoPowerCeiling);
 
                 // 5. Update Per-Core Topology Control
                 if (topologyControl != null) {
                     double cpuWatts = snap.CpuPowerW;
-                    topologyControl.SetCoreData(PowerCoreEngine.Instance.Topology, cpuWatts);
+                    topologyControl.SetCoreData(engine.Topology, cpuWatts);
+                    if (displayedTopology != engine.Topology) {
+                        displayedTopology = engine.Topology;
+                        PerformResponsiveLayout();
+                    }
                 }
 
                 // Game ON / Game OFF automation transition detection
                 if (snap.IsGameMode != lastObservedGameMode) {
                     lastObservedGameMode = snap.IsGameMode;
                     if (snap.IsGameMode) {
-                        ShowNotificationBalloon("★ Game Detected - Profile Engaged",
-                            string.Format("'{0}' is rendering! Auto-switched to {1} profile.",
+                        ShowNotificationBalloon("Game detected",
+                            string.Format("{0} is in focus. Active profile: {1}.",
                                 string.IsNullOrEmpty(snap.ActiveGameName) ? "Active Game" : snap.ActiveGameName,
                                 snap.ActiveProfile.ToUpper()));
                     } else {
-                        ShowNotificationBalloon("☆ Game Exited - Standby Restored",
-                            "Game session ended. Automatically restored Desktop Standby profile (D3cold GPU sleep).");
+                        ShowNotificationBalloon("Game mode ended", "Active profile: " + snap.ActiveProfile);
                     }
                 }
 
