@@ -11,10 +11,6 @@ public partial class PowerCoreEngine : IDisposable {
     // PROCESS INSPECTION & GAME FILTERING
     // ---------------------------------------------------------------------------------------------
     private bool IsGameProcess(int pid, out string friendlyName) {
-        return IsGameProcess(pid, false, out friendlyName);
-    }
-
-    private bool IsGameProcess(int pid, bool fallbackPermissive, out string friendlyName) {
         friendlyName = "";
         if (pid <= 4 || pid == _currentHubPid) return false;
 
@@ -25,7 +21,7 @@ public partial class PowerCoreEngine : IDisposable {
 
                 string fullPath = GetProcessPath(pid);
                 string lowerPath = (!string.IsNullOrEmpty(fullPath)) ? fullPath.ToLowerInvariant() : "";
-                string exeName = (!string.IsNullOrEmpty(fullPath)) ? Path.GetFileName(fullPath) : procName + ".exe";
+                if (!string.IsNullOrEmpty(fullPath) && EXCLUDE_NAMES.Contains(Path.GetFileNameWithoutExtension(fullPath))) return false;
 
                 // Disregard system and Windows background directories
                 if (!string.IsNullOrEmpty(lowerPath)) {
@@ -37,63 +33,7 @@ public partial class PowerCoreEngine : IDisposable {
                     }
                 }
 
-                // 1. Reject Electron/CEF/Chromium desktop apps immediately unless verified game folder/engine
-                if (!string.IsNullOrEmpty(fullPath)) {
-                    try {
-                        string dir = Path.GetDirectoryName(fullPath);
-                        if (!string.IsNullOrEmpty(dir)) {
-                            bool isElectronApp = File.Exists(Path.Combine(dir, "resources\\app.asar")) ||
-                                File.Exists(Path.Combine(dir, "node.dll")) ||
-                                (File.Exists(Path.Combine(dir, "d3dcompiler_47.dll")) && File.Exists(Path.Combine(dir, "ffmpeg.dll"))) ||
-                                (File.Exists(Path.Combine(dir, "icudtl.dat")) && File.Exists(Path.Combine(dir, "v8_context_snapshot.bin")));
-
-                            if (isElectronApp) {
-                                bool isVerifiedGame = false;
-                                for (int i = 0; i < GAME_PATH_HINTS.Length; i++) {
-                                    if (lowerPath.Contains(GAME_PATH_HINTS[i])) {
-                                        isVerifiedGame = true;
-                                        break;
-                                    }
-                                }
-                                if (!isVerifiedGame && File.Exists(Path.Combine(dir, "UnityPlayer.dll"))) {
-                                    isVerifiedGame = true;
-                                }
-                                if (!isVerifiedGame) return false;
-                            }
-                        }
-                    } catch { }
-                }
-
-                bool isGame = IsRegisteredInGameConfigStore(fullPath, exeName);
-
-                // 2. Check standard gaming root directories & recognized libraries
-                if (!isGame && !string.IsNullOrEmpty(lowerPath)) {
-                    for (int i = 0; i < GAME_PATH_HINTS.Length; i++) {
-                        if (lowerPath.Contains(GAME_PATH_HINTS[i])) {
-                            isGame = true;
-                            break;
-                        }
-                    }
-                }
-
-                // 3. Unreal Engine, Unity, and common 3D game engine signatures
-                if (!isGame) {
-                    if (procName.EndsWith("-Win64-Shipping", StringComparison.OrdinalIgnoreCase) ||
-                        procName.EndsWith("-Win32-Shipping", StringComparison.OrdinalIgnoreCase) ||
-                        procName.IndexOf("Discovery", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        procName.IndexOf("TheFinals", StringComparison.OrdinalIgnoreCase) >= 0) {
-                        isGame = true;
-                    } else if (!string.IsNullOrEmpty(fullPath)) {
-                        try {
-                            string dir = Path.GetDirectoryName(fullPath);
-                            if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "UnityPlayer.dll"))) {
-                                isGame = true;
-                            }
-                        } catch { }
-                    }
-                }
-
-                if (!isGame) return false;
+                if (!GameEvidence.Matches(procName, fullPath, IsRegisteredInGameConfigStore(fullPath))) return false;
 
                 // Extract friendly game title from Steam directory structure if present
                 if (!string.IsNullOrEmpty(fullPath) && lowerPath.Contains(@"steamapps\common\")) {

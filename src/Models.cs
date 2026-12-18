@@ -17,8 +17,8 @@ namespace VectorPowerHub {
         public double CpuPowerW = 0.0;
         public double PCoreGhz = 0.0;
         public double ECoreGhz = 0.0;
-        public double[] PerCoreGhz = new double[24];
-        public double[] PerCoreUtil = new double[24];
+        public double[] PerCoreGhz = new double[0];
+        public double[] PerCoreUtil = new double[0];
         public double GpuPowerW = 0.0;
         public int GpuClockMhz = 0;
         public int GpuTempC = 0;

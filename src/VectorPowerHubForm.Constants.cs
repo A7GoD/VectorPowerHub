@@ -16,12 +16,6 @@ namespace VectorPowerHub {
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
 
-        [DllImport("user32.dll")]
-        private static extern bool ReleaseCapture();
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int Msg, int wParam, int lParam);
-
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         private static extern int RegisterWindowMessage(string lpString);
 
@@ -40,16 +34,13 @@ namespace VectorPowerHub {
         private const int SW_RESTORE = 9;
         public static readonly int WM_SHOW_HUB = RegisterWindowMessage("VECTOR_POWER_HUB_SHOW_WINDOW");
 
-        private const int WM_NCLBUTTONDOWN = 0xA1;
-        private const int HTCAPTION = 0x2;
-        private const int CS_DROPSHADOW = 0x00020000;
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-        protected override CreateParams CreateParams {
-            get {
-                CreateParams cp = base.CreateParams;
-                cp.ClassStyle |= CS_DROPSHADOW;
-                return cp;
-            }
+        protected override void OnHandleCreated(EventArgs e) {
+            base.OnHandleCreated(e);
+            int dark = 1;
+            DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
         }
 
         // Color Palette (DESIGN.md Design Tokens)
@@ -67,7 +58,7 @@ namespace VectorPowerHub {
         public static readonly Color ColorAccentBlue      = Color.FromArgb(56, 189, 248);  // #38BDF8
         public static readonly Color ColorTextWhite       = Color.FromArgb(255, 255, 255); // #FFFFFF Primary text
         public static readonly Color ColorTextMuted       = Color.FromArgb(143, 156, 174); // #8F9CAE Secondary text
-        public static readonly Color ColorTextDim         = Color.FromArgb(90, 101, 120);  // #5A6578 Muted/Dim text
+        public static readonly Color ColorTextDim         = Color.FromArgb(163, 175, 193);
         public static readonly Color ColorTabInactiveBg   = Color.FromArgb(22, 24, 32);    // #161820
         public static readonly Color ColorTabActiveBg     = Color.FromArgb(31, 35, 45);    // #1F232D
 

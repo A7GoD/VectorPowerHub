@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 
 public partial class PowerCoreEngine : IDisposable {
     // CPU TELEMETRY (PDH P/INVOKE)
-    private volatile bool _pdhQueryActive = false;
 
     private void ReadCpuTelemetry(out double cpuWatts, out double pCoreGhz, out double eCoreGhz, out double[] perCoreGhz, out double[] perCoreUtil) {
         cpuWatts = 0.0;
@@ -52,7 +51,7 @@ public partial class PowerCoreEngine : IDisposable {
                             if (_hPdhCounterPerCore != null && idx < _hPdhCounterPerCore.Length && _hPdhCounterPerCore[idx] != IntPtr.Zero) {
                                 PdhNative.PDH_FMT_COUNTERVALUE_DOUBLE val;
                                 if (PdhNative.PdhGetFormattedCounterValue(_hPdhCounterPerCore[idx], PdhNative.PDH_FMT_DOUBLE, IntPtr.Zero, out val) == 0) {
-                                    double nominal = (core.EfficiencyClass > 0) ? 2.7 : 2.1;
+                                    double nominal = NominalGhz(core.Id);
                                     ghz = (val.doubleValue / 100.0) * nominal;
                                     if (ghz < 0.0) ghz = 0.0;
                                 }
@@ -93,7 +92,7 @@ public partial class PowerCoreEngine : IDisposable {
                     if (_hPdhCounterPerCore != null && idx < _hPdhCounterPerCore.Length && _hPdhCounterPerCore[idx] != IntPtr.Zero) {
                         PdhNative.PDH_FMT_COUNTERVALUE_DOUBLE val;
                         if (PdhNative.PdhGetFormattedCounterValue(_hPdhCounterPerCore[idx], PdhNative.PDH_FMT_DOUBLE, IntPtr.Zero, out val) == 0) {
-                            double nominal = (idx < 8) ? 2.7 : 2.1;
+                            double nominal = NominalGhz(idx);
                             ghz = (val.doubleValue / 100.0) * nominal;
                             if (ghz < 0.0) ghz = 0.0;
                         }
@@ -110,8 +109,8 @@ public partial class PowerCoreEngine : IDisposable {
 
                     perCoreGhz[idx] = ghz;
                     perCoreUtil[idx] = u;
-                    if (idx < 8) { pSum += ghz; pCount++; }
-                    else { eSum += ghz; eCount++; }
+                    pSum += ghz;
+                    pCount++;
                     idx++;
                 }
 
@@ -119,7 +118,7 @@ public partial class PowerCoreEngine : IDisposable {
                 eCoreGhz = (eCount > 0) ? (eSum / eCount) : 0.0;
             }
         } catch {
-            _pdhQueryActive = false; // Reset on general exception
+            _isPdhInitialized = false;
         }
     }
 

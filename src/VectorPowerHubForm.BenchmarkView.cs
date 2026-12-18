@@ -22,14 +22,14 @@ namespace VectorPowerHub {
             panelBenchmarkView.Visible = false;
 
             lblBenchHeader = new Label();
-            lblBenchHeader.Text = "1-CLICK AUTOMATED PROFILE BENCHMARK SUITE";
+            lblBenchHeader.Text = "Profile benchmark";
             lblBenchHeader.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
             lblBenchHeader.ForeColor = ColorAccentPurple;
             lblBenchHeader.Location = new Point(14, 10);
             lblBenchHeader.AutoSize = true;
 
             lblBenchSub = new Label();
-            lblBenchSub.Text = "Multi-run performance evaluation with hardware power-cut and loading-freeze outlier elimination.";
+            lblBenchSub.Text = "Compare profiles across repeated runs of the same game.";
             lblBenchSub.Font = new Font("Segoe UI", 8.25f, FontStyle.Regular);
             lblBenchSub.ForeColor = ColorTextMuted;
             lblBenchSub.Location = new Point(14, 32);
@@ -48,16 +48,16 @@ namespace VectorPowerHub {
             comboBenchSamples.ForeColor = ColorTextWhite;
             comboBenchSamples.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
             comboBenchSamples.Items.AddRange(new object[] {
-                "5 Iterations (Fast Validation)",
-                "10 Iterations (Recommended Standard)",
-                "20 Iterations (Rigorous Statistical Suite)"
+                "5 iterations",
+                "10 iterations (recommended)",
+                "20 iterations"
             });
             comboBenchSamples.SelectedIndex = 1;
             comboBenchSamples.Location = new Point(105, 57);
             comboBenchSamples.Size = new Size(245, 24);
 
             chkFilterOutliers = new CheckBox();
-            chkFilterOutliers.Text = "Intelligent Outlier Elimination (Filter AC Drops • Loading Freezes)";
+            chkFilterOutliers.Text = "Exclude power drops and loading freezes";
             chkFilterOutliers.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
             chkFilterOutliers.ForeColor = ColorAccentCyan;
             chkFilterOutliers.Checked = true;
@@ -98,7 +98,8 @@ namespace VectorPowerHub {
             lblBenchStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Regular);
             lblBenchStatus.ForeColor = ColorTextMuted;
             lblBenchStatus.Location = new Point(490, 100);
-            lblBenchStatus.AutoSize = true;
+            lblBenchStatus.AutoSize = false;
+            lblBenchStatus.AutoEllipsis = true;
 
             benchProgressBar = new BenchmarkProgressBar();
             benchProgressBar.Location = new Point(14, 132);
@@ -128,7 +129,6 @@ namespace VectorPowerHub {
             panelBenchmarkView.Controls.Add(benchProgressBar);
             panelBenchmarkView.Controls.Add(lblOutlierAlertPill);
             panelBenchmarkView.Controls.Add(benchResultsGrid);
-            this.Controls.Add(panelBenchmarkView);
         }
 
 

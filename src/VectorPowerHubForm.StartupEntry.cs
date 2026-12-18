@@ -16,6 +16,18 @@ namespace VectorPowerHub {
         // -----------------------------------------------------------------------------------------
         [STAThread]
         public static void Main(string[] args) {
+            // The MSI runs this after copying the executable. Never start the UI or engine here.
+            if (args != null && args.Length > 0 && args[0] == "/register-startup") {
+                try {
+                    if (args.Length != 2) throw new ArgumentException();
+                    StartupTask.Configure(true, args[1]);
+                } catch (Exception) { Environment.ExitCode = 1; }
+                return;
+            }
+            RunHub(args);
+        }
+
+        private static void RunHub(string[] args) {
             int initialTab = 0;
             bool startMinimized = false;
             bool savedStartMin;

@@ -1,125 +1,123 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Text;
-using System.IO;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace VectorPowerHub {
-    public partial class VectorPowerHubForm : Form {
-        private void BuildHeroAndMidHud() {
-            // 2. HERO HUD TOP SECTION (Self-Painting Controls, 126px)
-            // =========================================================================
-            cardFps = new FpsHeroCard();
-            this.Controls.Add(cardFps);
+    public partial class VectorPowerHubForm {
+        private readonly Panel viewport = new Panel { AutoScroll = true };
+        private readonly TelemetryHistory history = new TelemetryHistory();
+        private GlowButton[] tabs;
 
-            cardPlatformPower = new PlatformPowerCard();
-            this.Controls.Add(cardPlatformPower);
+        private void InitializeInterface() {
+            lblSubtitle = new Label {
+                Text = sysCpu + "    \u00b7    " + sysGpu, AutoEllipsis = true, UseMnemonic = false,
+                Font = HubFont.Text(1, true),
+                TextAlign = ContentAlignment.MiddleLeft, ForeColor = ColorTextDim
+            };
+            lblProfileBadge = new Label {
+                Font = HubFont.Text(0, true),
+                TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true
+            };
+            telemetry = new TelemetryPanel();
+            panelTabStrip = new Panel();
+            Controls.AddRange(new Control[] { lblSubtitle, lblProfileBadge, telemetry, panelTabStrip, viewport });
 
-            // =========================================================================
-            // 3. TELEMETRY MID CARDS (CPU & GPU Live Metrics, 142px)
-            // =========================================================================
-            cardCpu = new CpuTelemetryCard();
-            cardCpu.BtnView24Cores.Click += (s, e) => SwitchTab(2);
-            this.Controls.Add(cardCpu);
-
-            cardGpu = new GpuTelemetryCard();
-            this.Controls.Add(cardGpu);
-
-            // =========================================================================
-
+            btnTabProfiles = NavigationButton("Profiles", (s, e) => SwitchTab(0));
+            btnTabBenchmark = NavigationButton("Benchmark", (s, e) => SwitchTab(1));
+            btnTabTopology = NavigationButton("CPU topology", (s, e) => SwitchTab(2));
+            tabs = new[] { btnTabProfiles, btnTabBenchmark, btnTabTopology };
+            btnTabOptimizations = NavigationButton("OS tweaks", (s, e) => {
+                if (optimForm == null || optimForm.IsDisposed) optimForm = new VectorPowerHubOsOptimizationsForm();
+                ShowTool(optimForm);
+            });
+            btnTabTrends = NavigationButton("Live trends", (s, e) => {
+                if (graphForm == null || graphForm.IsDisposed) graphForm = new VectorPowerHubGraphForm();
+                ShowTool(graphForm);
+            });
+            btnToggleAutoSwitch = NavigationButton("Auto-switch", (s, e) => ToggleAutoProfileSwitching());
+            BuildProfilesView();
+            BuildViewsAndFooter();
+            topologyControl.History = history;
+            Controls.Add(history);
+            foreach (Control panel in new Control[] { panelCustomTuner, panelBenchmarkView, panelTopologyTuningDrawer }) {
+                foreach (Control field in panel.Controls) {
+                    if (field is Label || field is ComboBox || field is CheckBox)
+                        field.Font = HubFont.Text(field == lblBenchHeader || field == lblTunerTitle ? 2 : -1,
+                            field.Font.Bold);
+                    var combo = field as ComboBox;
+                    if (combo != null) {
+                        combo.FlatStyle = FlatStyle.Flat;
+                        combo.DrawMode = DrawMode.OwnerDrawFixed;
+                        combo.ItemHeight = 24;
+                        combo.DrawItem += DrawChoice;
+                    }
+                }
+            }
+            viewport.Controls.AddRange(new Control[] { panelProfilesView, panelBenchmarkView, panelTopologyView });
+            panelCustomTuner.AutoScroll = true;
+            SelectView(0);
         }
 
-        private void BuildTabStrip() {
-            // 4. TAB NAVIGATION STRIP (Height: 38px)
-            // =========================================================================
-            panelTabStrip = new Panel();
-            panelTabStrip.BackColor = ColorBgMain;
-            panelTabStrip.Height = 38;
+        private static void DrawChoice(object sender, DrawItemEventArgs e) {
+            var combo = (ComboBox)sender;
+            int index = e.Index < 0 ? combo.SelectedIndex : e.Index;
+            if (index < 0 || index >= combo.Items.Count) return;
+            bool selected = (e.State & DrawItemState.Selected) != 0;
+            using (var fill = new SolidBrush(selected ? ColorBorderHighlight : ColorCardBg))
+                e.Graphics.FillRectangle(fill, e.Bounds);
+            TextRenderer.DrawText(e.Graphics, combo.GetItemText(combo.Items[index]), combo.Font, e.Bounds,
+                ColorTextWhite, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            e.DrawFocusRectangle();
+        }
 
-            btnTabProfiles = new GlowButton();
-            btnTabProfiles.Text = "[⚡] PROFILES";
-            btnTabProfiles.Location = new Point(0, 2);
-            btnTabProfiles.Size = new Size(160, 36);
-            btnTabProfiles.ButtonColor = ColorTabActiveBg;
-            btnTabProfiles.BorderColor = ColorAccentCyan;
-            btnTabProfiles.TextColor = ColorAccentCyan;
-            btnTabProfiles.Click += (s, e) => SwitchTab(0);
+        private static void ShowTool(Form tool) {
+            if (tool.WindowState == FormWindowState.Minimized) tool.WindowState = FormWindowState.Normal;
+            tool.Show();
+            tool.Activate();
+        }
 
-            btnTabBenchmark = new GlowButton();
-            btnTabBenchmark.Text = "[★] BENCHMARK";
-            btnTabBenchmark.Location = new Point(170, 2);
-            btnTabBenchmark.Size = new Size(170, 36);
-            btnTabBenchmark.ButtonColor = ColorTabInactiveBg;
-            btnTabBenchmark.BorderColor = ColorBorder;
-            btnTabBenchmark.TextColor = ColorTextMuted;
-            btnTabBenchmark.Click += (s, e) => SwitchTab(1);
+        private GlowButton NavigationButton(string caption, EventHandler action) {
+            var button = new GlowButton { Text = caption };
+            button.Click += action;
+            panelTabStrip.Controls.Add(button);
+            return button;
+        }
 
-            btnTabTopology = new GlowButton();
-            btnTabTopology.Text = "[◆] 24-CORE TOPOLOGY";
-            btnTabTopology.Location = new Point(350, 2);
-            btnTabTopology.Size = new Size(230, 36);
-            btnTabTopology.ButtonColor = ColorTabInactiveBg;
-            btnTabTopology.BorderColor = ColorBorder;
-            btnTabTopology.TextColor = ColorTextMuted;
-            btnTabTopology.Click += (s, e) => SwitchTab(2);
+        private void SelectView(int index) {
+            currentTabIndex = index;
+            for (int i = 0; i < tabs.Length; i++) {
+                tabs[i].ButtonColor = i == index ? ColorCardSelected : ColorBgMain;
+                tabs[i].TextColor = i == index ? ColorAccentBlue : ColorTextWhite;
+                tabs[i].BorderColor = i == index ? ColorAccentBlue : ColorBgMain;
+                tabs[i].Invalidate();
+            }
+            viewport.AutoScrollPosition = Point.Empty;
+            panelProfilesView.Visible = index == 0;
+            panelBenchmarkView.Visible = index == 1;
+            panelTopologyView.Visible = index == 2;
+            btnOpenTuner.Visible = index == 0;
+            if (index != 0 && panelCustomTuner.Visible) ToggleCustomTuner();
+            PerformResponsiveLayout();
+        }
 
-            btnTabOptimizations = new GlowButton();
-            btnTabOptimizations.Text = "[≡] OS TWEAKS";
-            btnTabOptimizations.Location = new Point(590, 2);
-            btnTabOptimizations.Size = new Size(150, 36);
-            btnTabOptimizations.ButtonColor = ColorTabInactiveBg;
-            btnTabOptimizations.BorderColor = ColorBorder;
-            btnTabOptimizations.TextColor = ColorTextMuted;
-            btnTabOptimizations.Click += (s, e) => {
-                if (optimForm == null || optimForm.IsDisposed) {
-                    optimForm = new VectorPowerHubOsOptimizationsForm();
-                    optimForm.Show();
-                } else {
-                    optimForm.BringToFront();
-                }
-            };
+        private void SwitchTab(int index) {
+            if (index < 0 || index >= tabs.Length || currentTabIndex == index) return;
+            SelectView(index);
+            try { PowerCoreEngine.SaveGuiSettingsOnly(startMinimizedToTray, index); } catch { }
+        }
 
-            btnTabTrends = new GlowButton();
-            btnTabTrends.Text = "[📈] LIVE TRENDS";
-            btnTabTrends.Location = new Point(750, 2);
-            btnTabTrends.Size = new Size(130, 36);
-            btnTabTrends.ButtonColor = ColorTabInactiveBg;
-            btnTabTrends.BorderColor = ColorBorder;
-            btnTabTrends.TextColor = ColorTextMuted;
-            btnTabTrends.Click += (s, e) => {
-                if (graphForm == null || graphForm.IsDisposed) {
-                    graphForm = new VectorPowerHubGraphForm();
-                    graphForm.Show();
-                } else {
-                    graphForm.BringToFront();
-                }
-            };
-
-            btnToggleAutoSwitch = new GlowButton();
-            btnToggleAutoSwitch.Text = "⚡ AUTO-SYNC: ON";
-            btnToggleAutoSwitch.Size = new Size(200, 36);
-            btnToggleAutoSwitch.ButtonColor = Color.FromArgb(14, 38, 26);
-            btnToggleAutoSwitch.BorderColor = ColorAccentGreen;
-            btnToggleAutoSwitch.TextColor = ColorAccentGreen;
-            btnToggleAutoSwitch.Click += (s, e) => ToggleAutoProfileSwitching();
-
-            panelTabStrip.Controls.Add(btnTabProfiles);
-            panelTabStrip.Controls.Add(btnTabBenchmark);
-            panelTabStrip.Controls.Add(btnTabTopology);
-            panelTabStrip.Controls.Add(btnTabOptimizations);
-            panelTabStrip.Controls.Add(btnTabTrends);
-            panelTabStrip.Controls.Add(btnToggleAutoSwitch);
-            this.Controls.Add(panelTabStrip);
-
-            // =========================================================================
-
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
+            if (panelCustomTuner != null && panelCustomTuner.Visible && keyData == Keys.Escape) {
+                ToggleCustomTuner();
+                return true;
+            }
+            if (keyData == (Keys.Control | Keys.Tab) || keyData == (Keys.Control | Keys.Shift | Keys.Tab)) {
+                SwitchTab((currentTabIndex + ((keyData & Keys.Shift) == 0 ? 1 : 2)) % tabs.Length);
+                tabs[currentTabIndex].Focus();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
     }
-}
+}

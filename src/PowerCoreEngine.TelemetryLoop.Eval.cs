@@ -57,7 +57,7 @@ public partial class PowerCoreEngine : IDisposable {
             }
         }
 
-        // 4. Read CPU Telemetry (Intel RAPL Package Power + 24-Core Clocks & Util)
+        // 4. Read package power, clocks and utilization.
         double cpuWatts = 0.0, pCoreGhz = 0.0, eCoreGhz = 0.0;
         double[] perCoreGhz, perCoreUtil;
         ReadCpuTelemetry(out cpuWatts, out pCoreGhz, out eCoreGhz, out perCoreGhz, out perCoreUtil);

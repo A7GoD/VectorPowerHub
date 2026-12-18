@@ -16,21 +16,6 @@ namespace VectorPowerHub {
         // -----------------------------------------------------------------------------------------
         // HELPER UI FACTORY METHODS
         // -----------------------------------------------------------------------------------------
-        private Button CreateTitleButton(string text, int x, int y, EventHandler onClick) {
-            Button btn = new Button();
-            btn.Text = text;
-            btn.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            btn.ForeColor = ColorTextMuted;
-            btn.BackColor = Color.Transparent;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderSize = 0;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(40, 45, 60);
-            btn.Location = new Point(x, y);
-            btn.Size = new Size(32, 28);
-            btn.Click += onClick;
-            return btn;
-        }
-
         private static void RunCmd(string cmd) {
             try {
                 int firstSpace = cmd.IndexOf(' ');

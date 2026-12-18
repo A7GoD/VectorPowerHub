@@ -24,7 +24,6 @@ public partial class PowerCoreEngine : IDisposable {
     private volatile bool _isSuspended;
 
     // Windows Game Service / GameConfigStore Cache
-    private readonly HashSet<string> _knownGameExes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _knownGamePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private DateTime _lastGameStoreScan = DateTime.MinValue;
 
@@ -46,9 +45,9 @@ public partial class PowerCoreEngine : IDisposable {
     private IntPtr _hPdhCounterPwr;
     private IntPtr _hPdhCounterPCore;
     private IntPtr _hPdhCounterECore;
-    private IntPtr[] _hPdhCounterPerCore = new IntPtr[24];
-    private IntPtr[] _hPdhCounterPerCoreUtil = new IntPtr[24];
-    private IntPtr[] _hPdhCounterPerCoreParked = new IntPtr[24];
+    private IntPtr[] _hPdhCounterPerCore = new IntPtr[0];
+    private IntPtr[] _hPdhCounterPerCoreUtil = new IntPtr[0];
+    private IntPtr[] _hPdhCounterPerCoreParked = new IntPtr[0];
     private bool _isPdhInitialized;
 
     // NVML Device Handle
@@ -98,16 +97,6 @@ public partial class PowerCoreEngine : IDisposable {
         "UnityCrashHandler32", "EOSBootStrapper", "vcredist", "dotnet",
         "stremio", "stremio-runtime", "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64",
         "potplayer", "potplayermini", "potplayermini64", "kodi", "plex", "plexmediaplayer"
-    };
-
-    private static readonly string[] GAME_PATH_HINTS = new string[] {
-        @"steamapps\common\", "steamapps", "steamlibrary",
-        "xboxgames", "epic games", "riot games",
-        "ubisoft game launcher", "ubisoft",
-        @"gog galaxy\games\", "gog galaxy",
-        "battle.net", "origin games", "ea games",
-        @"windowsapps\", @"\games\",
-        @"binaries\win64", @"binaries\win32", "binaries/win64", "binaries/win32"
     };
 
     // ---------------------------------------------------------------------------------------------

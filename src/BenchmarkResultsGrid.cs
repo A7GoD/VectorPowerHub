@@ -61,9 +61,10 @@ namespace VectorPowerHub {
             }
 
             // Proportional column coordinates with safe clearances
-            int colRank = 12;
-            int colName = 60;
-            int colCleanFps = Math.Max(380, (int)(w * 0.35));
+            bool small = w < 990;
+            int colRank = 6;
+            int colName = 46;
+            int colCleanFps = Math.Max(144, (int)(w * (small ? 0.23 : 0.31)));
             int rem = w - colCleanFps;
             int colRawFps = colCleanFps + (int)(rem * 0.150);
             int colCleanLow = colCleanFps + (int)(rem * 0.280);
@@ -76,7 +77,8 @@ namespace VectorPowerHub {
             string[] headers = new string[] { "RANK", "PROFILE NAME", "CLEAN AVG", "RAW AVG", "CLEAN 1%", "RAW 1%", "CPU W", "GPU W", "OUTLIERS", "EFFICIENCY" };
             int[] colPositions = new int[] { colRank, colName, colCleanFps, colRawFps, colCleanLow, colRawLow, colCpuW, colGpuW, colOutliers, colEff };
 
-            using (Font fHead = new Font("Segoe UI", 8f, FontStyle.Bold)) {
+            if (small) headers = new[] { "#", "Profile", "FPS", "Raw", "1% low", "Raw 1%", "CPU W", "GPU W", "Drops", "FPS/W" };
+            using (Font fHead = new Font("Segoe UI", small ? 11 : 12, FontStyle.Bold, GraphicsUnit.Pixel)) {
                 using (Brush bHead = new SolidBrush(VectorPowerHubForm.ColorTextMuted)) {
                     for (int i = 0; i < headers.Length; i++) {
                         g.DrawString(headers[i], fHead, bHead, colPositions[i], 6);
@@ -86,9 +88,9 @@ namespace VectorPowerHub {
 
             // Rows
             if (results.Count == 0) {
-                using (Font fEmpty = new Font("Segoe UI", 8.5f, FontStyle.Italic)) {
+                using (Font fEmpty = new Font("Segoe UI", 14, GraphicsUnit.Pixel)) {
                     using (Brush bEmpty = new SolidBrush(VectorPowerHubForm.ColorTextDim)) {
-                        g.DrawString("No benchmark runs recorded yet. Click 'Run Profile Benchmark' above to execute.", fEmpty, bEmpty, 20, 50);
+                        g.DrawString("No benchmark results yet.", fEmpty, bEmpty, 20, 50);
                     }
                 }
                 return;
@@ -96,10 +98,11 @@ namespace VectorPowerHub {
 
             int rowY = 32;
             int rowHeight = 24;
-            using (Font fRow = new Font("Segoe UI", 8f, FontStyle.Regular))
-            using (Font fDigits = new Font("Consolas", 8.5f, FontStyle.Regular))
-            using (Font fBoldDigits = new Font("Consolas", 8.5f, FontStyle.Bold))
-            using (Font fBold = new Font("Segoe UI", 8f, FontStyle.Bold)) {
+            using (Font fRow = new Font("Segoe UI", 13, GraphicsUnit.Pixel))
+            using (Font fDigits = new Font("Consolas", 13, GraphicsUnit.Pixel))
+            using (Font fBoldDigits = new Font("Consolas", 13, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (Font fBold = new Font("Segoe UI", 13, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var fit = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) {
                 for (int i = 0; i < results.Count; i++) {
                     BenchmarkResultInfo r = results[i];
 
@@ -117,7 +120,7 @@ namespace VectorPowerHub {
                     string rankStr = string.Format("#{0}", i + 1);
                     Color rankColor = VectorPowerHubForm.ColorTextWhite;
                     if (r.IsWinner) {
-                        rankStr = "★ 1st";
+                        rankStr = "1st";
                         rankColor = VectorPowerHubForm.ColorAccentGold;
                     }
                     using (Brush b = new SolidBrush(rankColor)) {
@@ -126,7 +129,7 @@ namespace VectorPowerHub {
 
                     // Profile Name
                     using (Brush b = new SolidBrush(r.IsWinner ? VectorPowerHubForm.ColorAccentGold : VectorPowerHubForm.ColorTextWhite)) {
-                        g.DrawString(r.ProfileName, fBold, b, colName, rowY);
+                        g.DrawString(r.ProfileName, fBold, b, new Rectangle(colName, rowY, colCleanFps - colName, rowHeight), fit);
                     }
 
                     bool hasFps = r.CleanedAvgFps > 0.0;
@@ -134,48 +137,49 @@ namespace VectorPowerHub {
 
                     // Cleaned Avg FPS (Consolas Bold)
                     using (Brush b = new SolidBrush(hasFps ? VectorPowerHubForm.ColorAccentCyan : VectorPowerHubForm.ColorTextDim)) {
-                        string cleanFpsStr = hasFps ? string.Format("{0:0.0} FPS", r.CleanedAvgFps) : "N/A (Idle)";
+                        string cleanFpsStr = hasFps ? r.CleanedAvgFps.ToString("0.0") : "N/A";
                         g.DrawString(cleanFpsStr, fBoldDigits, b, colCleanFps, rowY);
                     }
 
                     // Raw Avg FPS (Consolas Regular)
                     using (Brush b = new SolidBrush(VectorPowerHubForm.ColorTextMuted)) {
-                        string rawFpsStr = hasRawFps ? string.Format("{0:0.0} FPS", r.RawAvgFps) : "N/A";
+                        string rawFpsStr = hasRawFps ? r.RawAvgFps.ToString("0.0") : "N/A";
                         g.DrawString(rawFpsStr, fDigits, b, colRawFps, rowY);
                     }
 
                     // Cleaned 1% Lows (Consolas Bold)
                     using (Brush b = new SolidBrush(hasFps ? VectorPowerHubForm.ColorAccentGold : VectorPowerHubForm.ColorTextDim)) {
-                        string cleanLowStr = hasFps ? string.Format("{0:0.0} FPS", r.CleanedOnePercentLow) : "N/A";
+                        string cleanLowStr = hasFps ? r.CleanedOnePercentLow.ToString("0.0") : "N/A";
                         g.DrawString(cleanLowStr, fBoldDigits, b, colCleanLow, rowY);
                     }
 
                     // Raw 1% Lows (Consolas Regular)
                     using (Brush b = new SolidBrush(VectorPowerHubForm.ColorTextMuted)) {
-                        string rawLowStr = hasRawFps ? string.Format("{0:0.0} FPS", r.RawOnePercentLow) : "N/A";
+                        string rawLowStr = hasRawFps ? r.RawOnePercentLow.ToString("0.0") : "N/A";
                         g.DrawString(rawLowStr, fDigits, b, colRawLow, rowY);
                     }
 
                     // CPU Watts
                     using (Brush b = new SolidBrush(VectorPowerHubForm.ColorTextWhite)) {
-                        g.DrawString(string.Format("{0:0.0} W", r.AvgCpuPowerW), fDigits, b, colCpuW, rowY);
+                        g.DrawString(r.AvgCpuPowerW.ToString("0.0"), fDigits, b, colCpuW, rowY);
                     }
 
                     // GPU Watts
                     using (Brush b = new SolidBrush(VectorPowerHubForm.ColorTextWhite)) {
-                        g.DrawString(string.Format("{0:0.0} W", r.AvgGpuPowerW), fDigits, b, colGpuW, rowY);
+                        g.DrawString(r.AvgGpuPowerW.ToString("0.0"), fDigits, b, colGpuW, rowY);
                     }
 
                     // Outliers Filtered
                     Color outColor = (r.OutliersFilteredCount > 0) ? VectorPowerHubForm.ColorAccentRed : VectorPowerHubForm.ColorAccentGreen;
                     using (Brush b = new SolidBrush(outColor)) {
                         string outStr = (r.OutliersFilteredCount > 0) ? string.Format("{0} ({1})", r.OutliersFilteredCount, r.OutlierDetails) : "0 (Clean)";
-                        g.DrawString(outStr, fRow, b, colOutliers, rowY);
+                        g.DrawString(small ? r.OutliersFilteredCount.ToString() : outStr, fRow, b,
+                            new Rectangle(colOutliers, rowY, colEff - colOutliers, rowHeight), fit);
                     }
 
                     // Efficiency Score
                     using (Brush b = new SolidBrush(hasFps ? VectorPowerHubForm.ColorAccentPurple : VectorPowerHubForm.ColorTextDim)) {
-                        string effStr = hasFps ? string.Format("{0:0.00} FPS/W", r.EfficiencyScore) : "N/A";
+                        string effStr = hasFps ? r.EfficiencyScore.ToString("0.00") : "N/A";
                         g.DrawString(effStr, fDigits, b, colEff, rowY);
                     }
 

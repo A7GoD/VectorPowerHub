@@ -1,182 +1,126 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Text;
-using System.IO;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace VectorPowerHub {
-    public partial class VectorPowerHubForm : Form {
-        // -----------------------------------------------------------------------------------------
-        // RESPONSIVE LAYOUT ENGINE (Executes on Resize, Maximize, and DPI Scale)
-        // -----------------------------------------------------------------------------------------
+    public partial class VectorPowerHubForm {
+        private bool drawerOpen;
+        private CpuTopology displayedTopology;
+
         private void PerformResponsiveLayout() {
-            int w = this.ClientSize.Width;
-            int h = this.ClientSize.Height;
-            if (w < 800 || h < 550) return;
-
-            // 1. Title Bar (H = 44)
-            panelTitle.Width = w;
-            lblSubtitle.Location = new Point(lblTitle.Right + 12, 15);
-            btnClose.Location = new Point(w - 38, 8);
-            btnMax.Location = new Point(w - 74, 8);
-            btnMin.Location = new Point(w - 110, 8);
-            btnTrayMin.Location = new Point(w - 146, 8);
-            btnTrends.Location = new Point(w - 186, 8);
-            lblProfileBadge.Location = new Point(w - 198 - lblProfileBadge.Width, 11);
-            lblSubtitle.MaximumSize = new Size(Math.Max(50, lblProfileBadge.Left - lblTitle.Right - 20), 20);
-            lblSubtitle.AutoEllipsis = true;
-
-            // 2. Hero Section (Y = 52, H = 160)
-            int heroTop = 52;
-            int heroH = 160;
-            int fpsW = Math.Max(360, (int)(w * 0.33));
-            int pwrW = w - 32 - fpsW - 12;
-
-            cardFps.Location = new Point(16, heroTop);
-            cardFps.Size = new Size(fpsW, heroH);
-
-            cardPlatformPower.Location = new Point(16 + fpsW + 12, heroTop);
-            cardPlatformPower.Size = new Size(pwrW, heroH);
-
-            // 3. Telemetry Mid Section (Y = 220, H = 170)
-            int midTop = 220;
-            int midH = 170;
-            int midCardW = (w - 44) / 2;
-
-            cardCpu.Location = new Point(16, midTop);
-            cardCpu.Size = new Size(midCardW, midH);
-
-            cardGpu.Location = new Point(16 + midCardW + 12, midTop);
-            cardGpu.Size = new Size(midCardW, midH);
-
-            // 4. Tab Navigation Strip (Y = 398, H = 38)
-            int tabTop = 398;
-            panelTabStrip.Location = new Point(16, tabTop);
-            panelTabStrip.Size = new Size(w - 32, 38);
-            if (btnToggleAutoSwitch != null) {
-                int autoBtnW = Math.Min(350, Math.Max(200, (w - 32) - 890));
-                btnToggleAutoSwitch.Size = new Size(autoBtnW, 36);
-                btnToggleAutoSwitch.Location = new Point((w - 32) - autoBtnW, 1);
-            }
-
-            // 5. Views Area
-            int viewTop = 440;
-            int footerH = 52;
-            int viewH = h - viewTop - footerH - 8;
-            int viewW = w - 32;
-
-            panelProfilesView.Location = new Point(16, viewTop);
-            panelProfilesView.Size = new Size(viewW, viewH);
-
-            panelBenchmarkView.Location = new Point(16, viewTop);
-            panelBenchmarkView.Size = new Size(viewW, viewH);
-
-            panelTopologyView.Location = new Point(16, viewTop);
-            panelTopologyView.Size = new Size(viewW, viewH);
-
-            // Inside Profiles View (5 cards)
-            int pCardW = (viewW - 48) / 5;
-            cardProfileSnappy.Location = new Point(0, 0);
-            cardProfileSnappy.Size = new Size(pCardW, viewH);
-
-            cardProfileEfficiency.Location = new Point(pCardW + 12, 0);
-            cardProfileEfficiency.Size = new Size(pCardW, viewH);
-
-            cardProfileCold.Location = new Point((pCardW + 12) * 2, 0);
-            cardProfileCold.Size = new Size(pCardW, viewH);
-
-            cardProfileGuaranteed.Location = new Point((pCardW + 12) * 3, 0);
-            cardProfileGuaranteed.Size = new Size(pCardW, viewH);
-
-            cardProfileBattery.Location = new Point((pCardW + 12) * 4, 0);
-            cardProfileBattery.Size = new Size(pCardW, viewH);
-
-            // Inside Benchmark View
-            benchProgressBar.Width = viewW - 28;
-            benchResultsGrid.Width = viewW - 28;
-            benchResultsGrid.Height = Math.Max(120, viewH - 172);
-
-            // Inside Topology View
-            btnToggleTopologyTuning.Width = viewW;
-            if (panelTopologyTuningDrawer != null && panelTopologyTuningDrawer.Visible) {
-                panelTopologyTuningDrawer.Width = viewW;
-                topologyControl.Location = new Point(0, 196);
-                topologyControl.Size = new Size(viewW, Math.Max(160, viewH - 196));
-            } else if (topologyControl != null) {
-                topologyControl.Location = new Point(0, 36);
-                topologyControl.Size = new Size(viewW, Math.Max(220, viewH - 36));
-            }
-
-            // Inside Custom Tuner Overlay
-            if (panelCustomTuner != null) {
-                int tunerPanelW = Math.Min(920, w - 48);
-                int tunerPanelH = 500;
-                panelCustomTuner.Size = new Size(tunerPanelW, tunerPanelH);
-                panelCustomTuner.Location = new Point(Math.Max(10, (w - tunerPanelW) / 2), Math.Max(20, (h - tunerPanelH) / 2));
-            }
-
-            // 6. Footer Panel
-            int exitW = 80;
-            int trayW = 90;
-            int tunerW = 180;
-            int gap = 8;
-            btnFooterExit.Size = new Size(exitW, 34);
-            btnFooterTray.Size = new Size(trayW, 34);
-            btnOpenTuner.Size = new Size(tunerW, 34);
-            btnFooterExit.Location = new Point(w - exitW - 14, 9);
-            btnFooterTray.Location = new Point(btnFooterExit.Left - trayW - gap, 9);
-            btnOpenTuner.Location = new Point(btnFooterTray.Left - tunerW - gap, 9);
-            lblFooterStatus.MaximumSize = new Size(Math.Max(200, btnOpenTuner.Left - 20), 30);
-        }
-
-        private void ToggleMaximize() {
-            if (this.WindowState == FormWindowState.Maximized) {
-                this.WindowState = FormWindowState.Normal;
-                btnMax.Text = "◻";
-            } else {
-                this.WindowState = FormWindowState.Maximized;
-                btnMax.Text = "❐";
-            }
-            PerformResponsiveLayout();
-        }
-
-        private void SwitchTab(int tabIndex) {
-            currentTabIndex = tabIndex;
-            btnTabProfiles.ButtonColor = (tabIndex == 0) ? ColorTabActiveBg : ColorTabInactiveBg;
-            btnTabProfiles.BorderColor = (tabIndex == 0) ? ColorAccentCyan : ColorBorder;
-            btnTabProfiles.TextColor = (tabIndex == 0) ? ColorAccentCyan : ColorTextMuted;
-
-            btnTabBenchmark.ButtonColor = (tabIndex == 1) ? Color.FromArgb(32, 24, 48) : ColorTabInactiveBg;
-            btnTabBenchmark.BorderColor = (tabIndex == 1) ? ColorAccentPurple : ColorBorder;
-            btnTabBenchmark.TextColor = (tabIndex == 1) ? ColorAccentPurple : ColorTextMuted;
-
-            btnTabTopology.ButtonColor = (tabIndex == 2) ? Color.FromArgb(36, 32, 20) : ColorTabInactiveBg;
-            btnTabTopology.BorderColor = (tabIndex == 2) ? ColorAccentGold : ColorBorder;
-            btnTabTopology.TextColor = (tabIndex == 2) ? ColorAccentGold : ColorTextMuted;
-
-            panelProfilesView.Visible = (tabIndex == 0);
-            panelBenchmarkView.Visible = (tabIndex == 1);
-            panelTopologyView.Visible = (tabIndex == 2);
-
-            btnOpenTuner.Visible = (tabIndex == 0);
-            if (panelCustomTuner.Visible && tabIndex != 0) ToggleCustomTuner();
-
-            if (tabIndex == 2) {
-                topologyControl.Invalidate();
-            }
+            int w = ClientSize.Width, h = ClientSize.Height;
+            if (w < 600 || h < 400 || WindowState == FormWindowState.Minimized) return;
+            SuspendLayout();
+            viewport.SuspendLayout();
             try {
-                PowerCoreEngine.SaveGuiSettingsOnly(startMinimizedToTray, tabIndex);
-            } catch { }
+                int pad = w < 900 ? 10 : 18;
+                int width = w - 2 * pad;
+                lblSubtitle.SetBounds(pad, 0, width - 332, 44);
+                lblProfileBadge.SetBounds(w - pad - 322, 6, 322, 32);
+                telemetry.SetBounds(pad, 44, width, 176);
+                panelTabStrip.SetBounds(pad, 230, width, 38);
+                int step = Math.Min(142, (width - 156) / 5);
+                btnTabTopology.Text = step < 132 ? "Topology" : "CPU topology";
+                for (int i = 0; i < tabs.Length; i++) tabs[i].SetBounds(i * step, 0, step - 4, 38);
+                btnTabOptimizations.SetBounds(width - 148 - 2 * step, 1, step - 6, 36);
+                btnTabTrends.SetBounds(width - 148 - step, 1, step - 6, 36);
+                btnToggleAutoSwitch.SetBounds(width - 148, 1, 148, 36);
+
+                int height = h - 278 - panelFooter.Height - 10;
+                int target = currentTabIndex == 2 ? topologyControl.ContentHeight(width) + 38 +
+                    (drawerOpen ? 196 : 0) : 484;
+                int extra = height - target;
+                int historyHeight = extra >= 192 ? extra - 10 : 0;
+                if (currentTabIndex == 2 && historyHeight > 240)
+                    historyHeight -= Math.Min(historyHeight - 190, Math.Min(280, extra / 2));
+                int pageHeight = historyHeight > 0 ? height - historyHeight - 10 : height;
+                history.Visible = historyHeight > 0;
+                if (historyHeight > 0) history.SetBounds(pad, 288 + pageHeight, width, historyHeight);
+                bool profiles = currentTabIndex == 0;
+                profileHeading.Visible = gamingHeading.Visible = idleHeading.Visible = profiles;
+                if (profiles) {
+                    pageHeight -= ProfileHeaderHeight;
+                    int right = pad + width - (pageHeight < 354 ? SystemInformation.VerticalScrollBarWidth : 0);
+                    profileHeading.SetBounds(pad + 18, 278, 200, ProfileHeaderHeight);
+                    gamingHeading.SetBounds(right - ProfileCard.GamingOffset - 50, 278, 100, ProfileHeaderHeight);
+                    idleHeading.SetBounds(right - ProfileCard.IdleOffset - 50, 278, 100, ProfileHeaderHeight);
+                }
+                viewport.SetBounds(pad, profiles ? 278 + ProfileHeaderHeight : 278, width, pageHeight);
+                LayoutPage(width, pageHeight);
+                btnFooterExit.SetBounds(w - pad - 68, 9, 68, 34);
+                btnFooterTray.SetBounds(btnFooterExit.Left - 122, 9, 114, 34);
+                btnOpenTuner.SetBounds(btnFooterTray.Left - 170, 9, 162, 34);
+                lblFooterStatus.SetBounds(pad, 0, btnOpenTuner.Left - 2 * pad, 52);
+                LayoutTuner(w, h);
+            } finally {
+                viewport.ResumeLayout(true);
+                ResumeLayout(true);
+            }
         }
 
+        private void LayoutPage(int width, int height) {
+            int drawerHeight = drawerOpen ? 196 : 0;
+            int top = 38 + drawerHeight;
+            int minimum = currentTabIndex == 0 ? 354 : currentTabIndex == 1 ? 345 :
+                top + topologyControl.ContentHeight(width);
+            int pageWidth = width - (minimum > height ? SystemInformation.VerticalScrollBarWidth : 0);
+            if (currentTabIndex == 2) minimum = top + topologyControl.ContentHeight(pageWidth);
+            int pageHeight = Math.Max(height, minimum);
+            Panel page = currentTabIndex == 0 ? panelProfilesView :
+                currentTabIndex == 1 ? panelBenchmarkView : panelTopologyView;
+            page.SuspendLayout();
+            try {
+                page.Bounds = new Rectangle(viewport.AutoScrollPosition, new Size(pageWidth, pageHeight));
+                if (currentTabIndex == 0) {
+                    int row = Math.Min(98, (pageHeight + 6) / 5);
+                    for (int i = 0; i < page.Controls.Count; i++)
+                        page.Controls[i].SetBounds(0, row * i, pageWidth, row - 6);
+                } else if (currentTabIndex == 1) {
+                    int extra = pageWidth < 960 ? 28 : 0;
+                    chkFilterOutliers.Text = pageWidth < 760 ? "Exclude outliers" : "Exclude power drops and loading freezes";
+                    lblBenchHeader.Top = 1;
+                    lblBenchSub.Top = 30;
+                    lblOutlierAlertPill.Top = 149 + extra;
+                    lblBenchStatus.SetBounds(extra == 0 ? 490 : 14, extra == 0 ? 96 : 128,
+                        pageWidth - (extra == 0 ? 504 : 28), 26);
+                    benchProgressBar.SetBounds(14, 132 + extra, pageWidth - 28, 12);
+                    benchResultsGrid.SetBounds(14, 182 + extra, pageWidth - 28, pageHeight - 182 - extra);
+                } else {
+                    btnToggleTopologyTuning.Width = pageWidth;
+                    panelTopologyTuningDrawer.Width = pageWidth;
+                    if (drawerOpen) LayoutDrawer(pageWidth);
+                    topologyControl.SetBounds(0, top, pageWidth, pageHeight - top);
+                }
+            } finally { page.ResumeLayout(true); }
+        }
 
+        private void LayoutDrawer(int width) {
+            int step = (width - 20) / 3;
+            var labels = new[] { lblDrawerPcoreVal, lblDrawerEcoreVal, lblDrawerEppVal, lblDrawerBoostVal, lblDrawerGpuVal };
+            Control[] fields = { trackDrawerPcore, trackDrawerEcore, trackDrawerEpp, comboDrawerBoost, trackDrawerGpu };
+            for (int i = 0; i < labels.Length; i++) {
+                int x = 12 + step * (i % 3);
+                labels[i].AutoSize = false;
+                labels[i].AutoEllipsis = true;
+                labels[i].SetBounds(x, i < 3 ? 6 : 94, step - 12, 24);
+                fields[i].SetBounds(x, i < 3 ? 32 : 120, step - 12, fields[i].Height);
+            }
+            btnDrawerApply.SetBounds(12 + 2 * step, 118, step - 12, 36);
+        }
+
+        private void LayoutTuner(int w, int h) {
+            int width = Math.Min(920, w - 24);
+            panelCustomTuner.SetBounds((w - width) / 2, (h - 500) / 2, width, 500);
+            int col = (width - 76) / 2;
+            lblTunerTitle.Width = width - 340;
+            comboTunerTarget.Left = width - 300;
+            btnResetTunerTarget.Left = width - 110;
+            lblPcoreVal.Width = trackPcore.Width = lblEppVal.Width = trackEpp.Width = col;
+            foreach (Control c in new Control[] { lblEcoreVal, trackEcore, lblBoostModeVal, comboBoostMode }) {
+                c.Left = width / 2 + 10;
+                c.Width = col;
+            }
+            lblGpuClockLimitVal.Width = trackGpuClock.Width = lblCustomTunerHint.Width = width - 56;
+        }
     }
 }
-

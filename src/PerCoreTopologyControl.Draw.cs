@@ -1,82 +1,47 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
-using System.IO;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Threading;
-using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace VectorPowerHub {
-    public partial class PerCoreTopologyControl : Control {
-        private void DrawCoreCard(Graphics g, int x, int y, int w, int h, string name, string arch, double ghz, double util, bool isPCore, bool isParked) {
-            if (isParked) ghz = 0.00;
-            Rectangle rect = new Rectangle(x, y, w - 1, h - 1);
-            Color fill = isParked ? Color.FromArgb(16, 18, 24) : Color.FromArgb(24, 27, 35);
-            Color border = isPCore ? Color.FromArgb(45, 60, 80) : Color.FromArgb(45, 45, 55);
-            Color accent = isParked ? Color.FromArgb(80, 80, 90) : (isPCore ? VectorPowerHubForm.ColorAccentCyan : VectorPowerHubForm.ColorAccentGold);
-            if (isParked) border = Color.FromArgb(30, 30, 40);
-
-            using (GraphicsPath path = DarkCardPanel.GetRoundedPath(rect, 4)) {
-                using (Brush b = new SolidBrush(fill)) {
-                    g.FillPath(b, path);
-                }
-                using (Pen p = new Pen(border, 1f)) {
-                    g.DrawPath(p, path);
-                }
+    public partial class PerCoreTopologyControl {
+        private void DrawCore(Graphics g, int x, int y, int w, int height, CpuCore core, Color accent) {
+            if (core == null) return;
+            bool parked = core.IsParked;
+            Color active = parked ? VectorPowerHubForm.ColorTextDim : accent;
+            using (GraphicsPath path = DarkCardPanel.GetRoundedPath(new Rectangle(x, y, w - 1, height - 1), 5))
+            using (Brush bg = new SolidBrush(parked ? Color.FromArgb(16, 18, 24) : Color.FromArgb(24, 27, 35)))
+            using (Pen border = new Pen(parked ? Color.FromArgb(35, 38, 46) : Color.FromArgb(48, 52, 64)))
+            using (Brush stripe = new SolidBrush(active)) {
+                g.FillPath(bg, path); g.DrawPath(border, path);
+                g.FillRectangle(stripe, x, y + 5, 3, height - 11);
             }
-
-            // Left stripe
-            using (Brush b = new SolidBrush(accent)) {
-                g.FillRectangle(b, x, y + 4, 3, h - 8);
+            using (Font name = HubFont.Text(-1))
+            using (Font clock = HubFont.Value(2))
+            using (Brush muted = new SolidBrush(VectorPowerHubForm.ColorTextDim))
+            using (Brush val = new SolidBrush(VectorPowerHubForm.ColorTextWhite))
+            using (Brush sb = new SolidBrush(active)) {
+                g.DrawString("CPU " + core.Id, name, muted, x + 8, y + 4);
+                string load = core.CurrentUtil.ToString("0") + "%";
+                float right = x + w - 7 - g.MeasureString(load, name).Width;
+                if (!parked && right > x + 73) g.DrawString(load, name, sb, right, y + 4);
+                g.DrawString(parked ? "Parked" : core.CurrentGhz.ToString("0.00") + " GHz", parked ? name : clock, parked ? sb : val, x + 8, y + 28);
             }
-
-            // Header Name
-            using (Font fName = new Font("Segoe UI", isPCore ? 8.25f : 8f, FontStyle.Bold)) {
-                using (Brush b = new SolidBrush(isParked ? Color.FromArgb(100, 100, 110) : VectorPowerHubForm.ColorTextMuted)) {
-                    g.DrawString(name, fName, b, x + 7, y + 4);
+            if (height >= 94 && History != null) {
+                var area = new Rectangle(x + 9, y + 60, w - 18, height - 70);
+                using (var grid = new Pen(VectorPowerHubForm.ColorBorder)) {
+                    g.DrawLine(grid, area.Left, area.Top, area.Right, area.Top);
+                    g.DrawLine(grid, area.Left, area.Bottom, area.Right, area.Bottom);
                 }
+                History.Plot(g, area, accent, core, 100, false);
+                return;
             }
-            
-            if (isParked) {
-                using (Font fZz = new Font("Segoe UI", 8f, FontStyle.Bold)) {
-                    using (Brush b = new SolidBrush(Color.FromArgb(90, 90, 110))) {
-                        g.DrawString("Zz", fZz, b, x + w - 24, y + 4);
-                    }
-                }
-            }
-
-            // Monospace Live GHz (Consolas Bold)
-            using (Font fGhz = new Font("Consolas", isPCore ? 11f : 10f, FontStyle.Bold)) {
-                Color ghzColor = isPCore
-                    ? (ghz >= 4.8 ? VectorPowerHubForm.ColorAccentCyan : VectorPowerHubForm.ColorTextWhite)
-                    : (ghz >= 3.6 ? VectorPowerHubForm.ColorAccentGold : VectorPowerHubForm.ColorTextWhite);
-                
-                if (isParked) ghzColor = Color.FromArgb(90, 90, 100);
-
-                using (Brush b = new SolidBrush(ghzColor)) {
-                    g.DrawString(string.Format("{0:0.00} GHz", ghz), fGhz, b, x + 7, y + 18);
-                }
-            }
-
-            // Mini Load Bar
-            int barY = y + h - 6;
-            int barW = w - 14;
-            int fillW = (int)((Math.Min(100.0, Math.Max(0.0, util)) / 100.0) * barW);
-
-            using (Brush b = new SolidBrush(Color.FromArgb(16, 18, 24))) {
-                g.FillRectangle(b, x + 7, barY, barW, 2);
-            }
-            if (fillW > 0) {
-                using (Brush b = new SolidBrush(accent)) {
-                    g.FillRectangle(b, x + 7, barY, fillW, 2);
-                }
+            int barW = Math.Max(1, w - 16), barY = y + height - 5;
+            using (Brush bg = new SolidBrush(Color.FromArgb(13, 15, 20)))
+            using (Brush fill = new SolidBrush(active)) {
+                g.FillRectangle(bg, x + 8, barY, barW, 2);
+                int amount = (int)(Math.Max(0, Math.Min(100, core.CurrentUtil)) * barW / 100.0);
+                if (!parked && amount > 0) g.FillRectangle(fill, x + 8, barY, amount, 2);
             }
         }
-
     }
-}
+}

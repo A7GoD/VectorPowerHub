@@ -54,7 +54,7 @@ public partial class PowerCoreEngine : IDisposable {
         // Fast fallback: If foreground window is currently a game
         if (detectedGamePid == 0 && foregroundPid > 4 && foregroundPid != _currentHubPid) {
             string fgName;
-            if (IsGameProcess(foregroundPid, false, out fgName)) {
+            if (IsGameProcess(foregroundPid, out fgName)) {
                 detectedGamePid = foregroundPid;
                 detectedGameName = fgName;
                 OnGameForegroundDetected(foregroundPid, fgName);

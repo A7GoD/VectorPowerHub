@@ -23,7 +23,7 @@ namespace VectorPowerHub {
 
             // 1. On-Demand Tuning Toggle Button
             btnToggleTopologyTuning = new GlowButton();
-            btnToggleTopologyTuning.Text = "⚙ ADVANCED HARDWARE TUNING CONTROLS [▼ Click to Expand]";
+            btnToggleTopologyTuning.Text = "Show hardware tuning";
             btnToggleTopologyTuning.Location = new Point(0, 0);
             btnToggleTopologyTuning.Height = 30;
             btnToggleTopologyTuning.ButtonColor = ColorCardBg;
@@ -42,7 +42,7 @@ namespace VectorPowerHub {
 
             // Row 1: P-Core, E-Core, EPP Sliders
             lblDrawerPcoreVal = new Label();
-            lblDrawerPcoreVal.Text = "P-Core Turbo: Unbounded (Up to 5.5 GHz)";
+            lblDrawerPcoreVal.Text = "P-core: Uncapped";
             lblDrawerPcoreVal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             lblDrawerPcoreVal.ForeColor = ColorAccentCyan;
             lblDrawerPcoreVal.Location = new Point(14, 8);
@@ -58,12 +58,12 @@ namespace VectorPowerHub {
             trackDrawerPcore.Size = new Size(290, 45);
             trackDrawerPcore.ValueChanged += (s, e) => {
                 lblDrawerPcoreVal.Text = (trackDrawerPcore.Value == 55)
-                    ? "P-Core Turbo: Unbounded (Up to 5.5 GHz)"
-                    : string.Format("P-Core Turbo: {0:0.0} GHz ({1}00 MHz)", trackDrawerPcore.Value / 10.0, trackDrawerPcore.Value);
+                    ? "P-core: Uncapped"
+                    : string.Format("P-core: {0:0.0} GHz", trackDrawerPcore.Value / 10.0);
             };
 
             lblDrawerEcoreVal = new Label();
-            lblDrawerEcoreVal.Text = "E-Core Turbo: 2.8 GHz (2800 MHz)";
+            lblDrawerEcoreVal.Text = "E-core: 2.8 GHz";
             lblDrawerEcoreVal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             lblDrawerEcoreVal.ForeColor = ColorAccentGold;
             lblDrawerEcoreVal.Location = new Point(326, 8);
@@ -78,11 +78,11 @@ namespace VectorPowerHub {
             trackDrawerEcore.Location = new Point(326, 30);
             trackDrawerEcore.Size = new Size(290, 45);
             trackDrawerEcore.ValueChanged += (s, e) => {
-                lblDrawerEcoreVal.Text = string.Format("E-Core Turbo: {0:0.0} GHz ({1}00 MHz)", trackDrawerEcore.Value / 10.0, trackDrawerEcore.Value);
+                lblDrawerEcoreVal.Text = string.Format("E-core: {0:0.0} GHz", trackDrawerEcore.Value / 10.0);
             };
 
             lblDrawerEppVal = new Label();
-            lblDrawerEppVal.Text = "EPP Policy: 30% (Eager GPU Release)";
+            lblDrawerEppVal.Text = "EPP: 30%";
             lblDrawerEppVal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             lblDrawerEppVal.ForeColor = ColorAccentCyan;
             lblDrawerEppVal.Location = new Point(630, 8);
@@ -97,12 +97,12 @@ namespace VectorPowerHub {
             trackDrawerEpp.Location = new Point(630, 30);
             trackDrawerEpp.Size = new Size(280, 45);
             trackDrawerEpp.ValueChanged += (s, e) => {
-                lblDrawerEppVal.Text = string.Format("EPP Policy: {0}% (Energy Perf Preference)", trackDrawerEpp.Value);
+                lblDrawerEppVal.Text = string.Format("EPP: {0}%", trackDrawerEpp.Value);
             };
 
             // Row 2: Boost Mode, GPU Clock Clamp, Apply Button
             lblDrawerBoostVal = new Label();
-            lblDrawerBoostVal.Text = "Intel Boost Mode:";
+            lblDrawerBoostVal.Text = "CPU boost mode";
             lblDrawerBoostVal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             lblDrawerBoostVal.ForeColor = ColorAccentGold;
             lblDrawerBoostVal.Location = new Point(14, 95);
@@ -118,16 +118,16 @@ namespace VectorPowerHub {
                 "1 - Enabled",
                 "2 - Aggressive",
                 "3 - Efficient Enabled",
-                "4 - Efficient Aggressive (Snappy Default)",
-                "5 - Aggressive At Guaranteed",
-                "6 - Efficient Guaranteed (Aggressive At Guaranteed)"
+                "4 - Efficient Aggressive",
+                "5 - Aggressive Guaranteed",
+                "6 - Efficient Guaranteed"
             });
             comboDrawerBoost.SelectedIndex = 4;
             comboDrawerBoost.Location = new Point(14, 120);
             comboDrawerBoost.Size = new Size(290, 22);
 
             lblDrawerGpuVal = new Label();
-            lblDrawerGpuVal.Text = "dGPU Max Clock: Stock / Unconstrained";
+            lblDrawerGpuVal.Text = "GPU: Uncapped";
             lblDrawerGpuVal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             lblDrawerGpuVal.ForeColor = ColorAccentCyan;
             lblDrawerGpuVal.Location = new Point(326, 95);
@@ -143,12 +143,12 @@ namespace VectorPowerHub {
             trackDrawerGpu.Size = new Size(330, 45);
             trackDrawerGpu.ValueChanged += (s, e) => {
                 lblDrawerGpuVal.Text = (trackDrawerGpu.Value == 26)
-                    ? "dGPU Max Clock: Stock / Unconstrained"
-                    : string.Format("dGPU Max Clock: {0}00 MHz", trackDrawerGpu.Value);
+                    ? "GPU: Uncapped"
+                    : string.Format("GPU: {0}00 MHz", trackDrawerGpu.Value);
             };
 
             btnDrawerApply = new GlowButton();
-            btnDrawerApply.Text = "✔ Apply Custom Hardware Tuning";
+            btnDrawerApply.Text = "Apply tuning";
             btnDrawerApply.Location = new Point(680, 115);
             btnDrawerApply.Size = new Size(260, 32);
             btnDrawerApply.ButtonColor = Color.FromArgb(24, 44, 32);
@@ -169,13 +169,9 @@ namespace VectorPowerHub {
             panelTopologyTuningDrawer.Controls.Add(btnDrawerApply);
             panelTopologyView.Controls.Add(panelTopologyTuningDrawer);
 
-            // 3. Arrow Lake-HX 24-Core Topology Control
+            // Live CPU topology
             topologyControl = new PerCoreTopologyControl();
-            double cpuWatts = 0.0;
-            topologyControl.SetCoreData(PowerCoreEngine.Instance.Topology, cpuWatts);
             panelTopologyView.Controls.Add(topologyControl);
-
-            this.Controls.Add(panelTopologyView);
         }
 
 
